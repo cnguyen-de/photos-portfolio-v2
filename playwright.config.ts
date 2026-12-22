@@ -1,40 +1,37 @@
-import { type PlaywrightTestConfig, devices } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
-const config: PlaywrightTestConfig = {
+const external = process.env.E2E_BASE_URL
+const baseURL = external ?? 'http://localhost:3198'
+const google = 'http://localhost:3199'
+
+export default defineConfig({
   testDir: './tests/e2e',
-  webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:5173/',
-    timeout: 120 * 1000,
-    reuseExistingServer: !process.env.CI,
-  },
-  use: {
-    baseURL: 'http://localhost:5173',
-    trace: 'on-first-retry',
-  },
-  projects: [
-    {
-      name: 'iPhone 6',
-      use: {
-        browserName: 'webkit',
-        ...devices['iPhone 6'],
-      },
-    },
-    {
-      name: 'Macbook 11',
-      use: {
-        browserName: 'firefox',
-        ...devices['Macbook 11'],
-      },
-    },
-    {
-      name: 'Desktop',
-      use: {
-        browserName: 'chromium',
-        ...devices['Macbook Pro'],
-      },
-    },
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: [['list']],
+  use: { baseURL, actionTimeout: 5_000, trace: 'retain-on-failure', locale: 'en-US' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    { command: 'node tests/e2e/fake-google.ts', url: google },
+    ...(external
+      ? []
+      : [
+          {
+            command: 'node .output/server/index.mjs',
+            url: `${baseURL}/api/health`,
+            env: {
+              PORT: '3198',
+              NUXT_DATA_DIR: '.e2e-data',
+              NUXT_APP_SECRET: 'e2e-only-password-with-32-characters',
+              NUXT_ADMIN_EMAILS: 'admin@example.com',
+              NUXT_OAUTH_GOOGLE_CLIENT_ID: 'e2e',
+              NUXT_OAUTH_GOOGLE_CLIENT_SECRET: 'e2e',
+              NUXT_OAUTH_GOOGLE_AUTHORIZATION_URL: `${google}/auth`,
+              NUXT_OAUTH_GOOGLE_TOKEN_URL: `${google}/token`,
+              NUXT_OAUTH_GOOGLE_USER_URL: `${google}/user`,
+            },
+          },
+        ]),
   ],
-}
-
-export default config
+})
