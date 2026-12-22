@@ -1,0 +1,53 @@
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+
+export const photos = sqliteTable(
+  'photos',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    /** v1 Firebase Storage object path. Lets the importer skip photos it already has. */
+    legacyPath: text('legacy_path'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('photos_legacy_path').on(t.legacyPath)]
+)
+
+/** The homepage, the gallery and every album are all ordered lists of photos. */
+export const collections = sqliteTable('collections', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['homepage', 'gallery', 'album'] }).notNull(),
+  title: text('title').notNull(),
+  description: text('description').notNull().default(''),
+  createdAt: integer('created_at').notNull(),
+})
+
+export const collectionPhotos = sqliteTable(
+  'collection_photos',
+  {
+    collectionId: text('collection_id')
+      .notNull()
+      .references(() => collections.id, { onDelete: 'cascade' }),
+    photoId: text('photo_id')
+      .notNull()
+      .references(() => photos.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.collectionId, t.photoId] }),
+    index('collection_photos_photo').on(t.photoId),
+  ]
+)
+
+export const likes = sqliteTable(
+  'likes',
+  {
+    photoId: text('photo_id')
+      .notNull()
+      .references(() => photos.id, { onDelete: 'cascade' }),
+    visitorId: text('visitor_id').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.photoId, t.visitorId] })]
+)
