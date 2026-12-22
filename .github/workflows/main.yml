@@ -2,19 +2,11 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'yarn.lock'
-      - '.github/workflows/main.yml'
+    branches: [main]
   pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'yarn.lock'
-      - '.github/workflows/main.yml'
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -23,35 +15,18 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: 0
-
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [check, test, 'test:e2e']
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
+      - uses: actions/checkout@v6
+      - run: npm install -g pnpm@12.23.0
+      - uses: actions/setup-node@v6
         with:
-          path: /home/runner/.local/share/pnpm/store
-          key: ${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 7
-          run_install: true
-      - uses: actions/setup-node@v3
-        with:
-          node-version: 16
-          cache: 'pnpm'
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
-
-      - name: Run unit tests
-        run: pnpm test:ci
-
-      - name: Run component tests
-        run: pnpm test:ci-ct
-
-      - name: Run e2e tests
-        run: pnpm test:ci-e2e
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.task == 'test:e2e'
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm ${{ matrix.task }}
