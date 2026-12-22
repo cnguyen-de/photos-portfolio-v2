@@ -1,0 +1,12 @@
+.git
+.github
+.nuxt
+.output
+.audit
+.env*
+node_modules
+data
+.e2e-data
+test-results
+playwright-report
+tests
