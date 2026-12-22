@@ -1,0 +1,20 @@
+<script setup lang="ts">
+const { toasts } = useToast()
+</script>
+
+<template>
+  <div
+    aria-live="polite"
+    class="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-4"
+  >
+    <TransitionGroup name="fade">
+      <p
+        v-for="item of toasts"
+        :key="item.id"
+        class="bg-ink rounded-2xl px-6 py-4 text-base font-semibold text-white shadow-xl"
+      >
+        {{ item.text }}
+      </p>
+    </TransitionGroup>
+  </div>
+</template>
