@@ -7,6 +7,7 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "preview": "node .output/server/index.mjs",
+    "demo": "node scripts/demo.ts",
     "postinstall": "nuxt prepare",
     "check": "pnpm fmt:check && pnpm lint && pnpm typecheck",
     "fmt": "oxfmt .",
