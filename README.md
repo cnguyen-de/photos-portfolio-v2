@@ -1,48 +1,65 @@
-# Vite + Vue 3 + Typescript + Tailwind Starter
+# photos-portfolio-v2
 
-Simple, opinionated, **fully typed**, and **production-ready** project template for Vite.
+Photo portfolio with a homepage slideshow, a gallery, albums, anonymous likes and editing tools for the owner on the normal pages.
+It is one Nuxt 4 app that stores its data in SQLite and its photos on disk, so it needs no
+Firebase or other external service except Google for the admin login.
 
-This template is **practical** and **batteries included** but not overly complex or bloated. Also explicit configuration over magic; it should be easy to understand how everything works, strip out anything you don't need, and fast to modify things to your needs.
+## Develop
 
-Includes plenty of **examples and documentation** of how to do things but **minimal cruft** to delete to get you going.
+    pnpm install
+    cp .env.example .env    # then fill in the values
+    pnpm dev                # http://localhost:3000, data in ./data
+    pnpm build && pnpm demo # http://localhost:3100 with sample photos and a login without Google
 
-Please [check out the homepage](https://vite-ts-tailwind-starter.vercel.app/) for full docs. A [detailed changelog](./CHANGES.md) is available. This repository is also [mirrored on GitLab](https://gitlab.com/uninen/vite-ts-tailwind-starter).
+| Command            | What it does                                                   |
+| ------------------ | -------------------------------------------------------------- |
+| `pnpm check`       | format check, lint, type check                                 |
+| `pnpm test`        | unit tests                                                     |
+| `pnpm test:e2e`    | builds the app, then runs the browser tests with a fake Google |
+| `pnpm db:generate` | writes a migration after a change to `server/db/schema.ts`     |
 
-## Features
+Migrations run when the server starts.
 
-- Vue 3.2
-- Pinia store (fully typed Vuex store is available up to version 1.13)
-- Routing using [vue-router 4](https://router.vuejs.org/)
-- TypeScript 4.7
-- Automatic package and component imports w/ [unplugin-auto-import](https://github.com/antfu/unplugin-auto-import) and [unplugin-vue-components](https://github.com/antfu/unplugin-vue-components)
-- Tailwind CSS 3 w/ following plugins and configuration preinstalled:
-  - `@tailwindcss/aspect-ratio`
-  - `@tailwindcss/line-clamp`
-  - `@tailwindcss/typography`
-  - `@tailwindcss/forms`
-  - `firefox`-variant
-- PostCSS 8 w/ `postcss-nesting` plugin and `cssnano` for minimizing production CSS
-- Eslint
-- Prettier
-- Alias `@` to `<project_root>/src`
-- Predefined and fully typed global variables:
-  - `VITE_APP_VERSION` is read from `package.json` version at build time
-  - `VITE_APP_BUILD_EPOCH` is populated as `new Date().getTime()` at build time
-- Using newest `script setup` syntax w/ Ref sugar (see the official [Script Setup documentation](https://vuejs.org/api/sfc-script-setup.html) and [Ref Sugar RFC](https://github.com/vuejs/rfcs/discussions/369) discussion)
-- Vitest unit tests
-- Playwright e2e + component tests
-- GitHub workflows
-  - Renovatebot for keeping up with dependencies
-  - Automated unit tests
-  - Automated component tests
-  - Automated e2e tests
-- GitLab CI config available up to versions 2.x
+## Deploy on Coolify
 
-## Elsewhere
+1. Create a resource from this repository. Choose the build pack **Dockerfile** and port **3000**.
+2. Under **Persistent Storage**, add a volume with the destination path `/data`. The container refuses
+   to start without it, because every redeploy would otherwise delete the photos.
+3. Set the environment variables:
 
-- [Follow @uninen](https://twitter.com/uninen) on Twitter
-- Read my continuously updating learnings from Vite / Vue / TypeScript and other Web development topics from my [Today I Learned site](https://til.unessa.net/)
+   | Variable                          | Value                                                    |
+   | --------------------------------- | -------------------------------------------------------- |
+   | `NUXT_APP_SECRET`                 | at least 32 random characters, `openssl rand -base64 32` |
+   | `NUXT_ADMIN_EMAILS`               | Google accounts that may manage photos, comma-separated  |
+   | `NUXT_OAUTH_GOOGLE_CLIENT_ID`     | from the Google OAuth client                             |
+   | `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` | from the Google OAuth client                             |
+   | `NUXT_MAX_UPLOAD_MB`              | optional, largest photo in megabytes, default 60         |
 
-## Contributing
+4. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an OAuth
+   client of type **Web application**. Add `https://<your domain>/auth/google` as an authorized
+   redirect URI.
+5. Keep the app at **one replica**. SQLite and the like limit live in that one container.
 
-Contributions are welcome! Please follow the [code of conduct](./CODE_OF_CONDUCT.md) when interacting with others.
+The image has its own health check on `/api/health`.
+
+## Import the old site
+
+Log in, open **Albums**, choose **Import from old site** in the bar at the bottom and press **Start import**. It reads the homepage, gallery
+and album lists from the old site's Firestore database.
+
+Firebase no longer serves the old image files while the Firebase project is on the free plan (it
+answers with HTTP 402). There are two ways to get them in:
+
+- Copy the image files into `/data/import/` in the volume. The names must match the ones in v1's
+  storage bucket. The import page lists every missing name.
+- Upgrade the old Firebase project to the Blaze plan for as long as the import takes.
+
+Run the import again after adding files. It keeps what it already has, including edited titles, and adds
+what is missing. Albums without photos are only visible to a logged-in admin. Photos and albums that were deleted here come back if they are still in the old
+site's lists.
+
+## Back up
+
+Everything is in the `/data` volume: the database `photos.sqlite` and the folder `photos/`. Stop the app
+in Coolify, copy the whole volume off the server, then start the app again. Copying while the app
+runs can produce a backup whose database and photos do not match.
