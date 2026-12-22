@@ -1,0 +1,46 @@
+import { expect, login, test } from './helpers'
+
+test('visitors get no editing tools and cannot use the admin API', async ({ page, request }) => {
+  await page.goto('/photos-manager/albums')
+  await expect(page).toHaveURL('/albums')
+  await expect(page.getByRole('toolbar')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Show editing tools' })).toHaveCount(0)
+  const calls = [
+    request.post('/api/admin/collections', { data: { title: 'x' } }),
+    request.post('/api/admin/collections/delete', { data: { ids: ['x'] } }),
+    request.post('/api/admin/collections/gallery/upload?name=x', { data: 'x' }),
+    request.post('/api/admin/collections/gallery/remove', { data: { ids: ['x'] } }),
+    request.post('/api/admin/collections/gallery/order', { data: { ids: ['x'] } }),
+    request.post('/api/admin/photos/delete', { data: { ids: ['x'] } }),
+    request.get('/api/admin/photos/x'),
+    request.get('/api/admin/photos/x/original'),
+    request.get('/api/admin/stats'),
+    request.post('/api/admin/import-v1'),
+    request.post('/API/admin/import-v1'),
+  ]
+  for (const response of await Promise.all(calls)) {
+    expect([401, 404], response.url()).toContain(response.status())
+  }
+})
+
+test('a Google account that is not on the list is turned away', async ({ page, context }) => {
+  await login(context, 'eve@example.com')
+  await page.goto('/auth/google')
+  await expect(page.getByRole('alert')).toHaveText('This Google account may not manage photos.')
+  expect((await context.request.post('/api/admin/import-v1')).status()).toBe(401)
+})
+
+test('an admin logs in with Google and logs out', async ({ page, context }) => {
+  await context.addCookies([
+    { name: 'fake_google_email', value: 'admin@example.com', url: 'http://localhost' },
+  ])
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Login with Google' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('toolbar', { name: 'Editing tools' })).toBeVisible()
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Logout' }).click()
+  await expect(page.getByText("You're not logged in")).toBeVisible()
+  await page.goto('/albums')
+  await expect(page.getByRole('toolbar')).toHaveCount(0)
+})
