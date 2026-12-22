@@ -39,6 +39,9 @@ export default defineNuxtConfig({
     session: { maxAge: 60 * 60 * 24 * 30 },
   },
   routeRules: {
+    '/photos-manager/albums/**': { redirect: '/albums/**' },
+    '/photos-manager/gallery': { redirect: '/gallery' },
+    '/photos-manager/**': { redirect: '/' },
     '/api/**': { headers: { 'cache-control': 'no-store' } },
     '/**': {
       headers: {
