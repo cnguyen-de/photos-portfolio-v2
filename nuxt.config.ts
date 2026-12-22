@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
-  modules: ['nuxt-auth-utils'],
+  modules: ['@nuxtjs/i18n', 'nuxt-auth-utils'],
   css: [
     '@fontsource/be-vietnam-pro/400.css',
     '@fontsource/be-vietnam-pro/600.css',
@@ -47,5 +47,15 @@ export default defineNuxtConfig({
         'x-frame-options': 'DENY',
       },
     },
+  },
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'en',
+    locales: [
+      { code: 'en', language: 'en', name: 'English', file: 'en.json' },
+      { code: 'de', language: 'de', name: 'Deutsch', file: 'de.json' },
+      { code: 'vi', language: 'vi', name: 'Tiếng Việt', file: 'vi.json' },
+    ],
+    detectBrowserLanguage: { useCookie: true, cookieKey: 'language', fallbackLocale: 'en' },
   },
 })
