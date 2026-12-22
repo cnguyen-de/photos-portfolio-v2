@@ -1,0 +1,211 @@
+import type { Page } from '@playwright/test'
+import { expect, expectUsable, image, test } from './helpers'
+
+const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
+const names = (page: Page) =>
+  page
+    .getByRole('button', { name: /^Select / })
+    .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')!.slice(7)))
+
+async function photoAction(page: Page, name: string, action: string) {
+  // the viewer, when open, comes after the grid it covers
+  await page
+    .getByRole('button', { name: `Actions for ${name}` })
+    .last()
+    .click()
+  await page.getByRole('dialog', { name }).getByRole('button', { name: action }).click()
+}
+
+test('an album goes from empty to published to deleted', async ({ admin, page: visitor }) => {
+  const title = `Hồ Tây ${Date.now()}`
+  const page = await admin.newPage()
+  await page.goto('/albums')
+  await dock(page).getByRole('button', { name: 'New album' }).click()
+  await page.getByRole('textbox', { name: 'Title' }).fill(title)
+  await page.getByRole('textbox', { name: 'Text' }).fill('Line one\nLine two')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByText('Line two')).toBeVisible()
+  const url = page.url()
+
+  await visitor.goto('/albums')
+  await expect(visitor.getByRole('link', { name: title })).toHaveCount(0)
+
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Add the first photos' }).click()
+  await (
+    await choosing
+  ).setFiles([
+    { name: 'Hà Nội.jpg', mimeType: 'image/jpeg', buffer: await image('#c0392b') },
+    { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not an image') },
+    { name: 'blue.jpg', mimeType: 'image/jpeg', buffer: await image('#2980b9', 600, 900) },
+  ])
+  const tile = (name: string) => page.getByRole('button', { name: `Select ${name}` })
+  await expect(tile('Hà Nội.jpg')).toBeVisible()
+  await expect(tile('blue.jpg')).toBeVisible()
+  await expect(page.getByText('broken.jpg could not be uploaded.').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+
+  await tile('blue.jpg').click()
+  await dock(page).getByRole('button', { name: 'Remove selected photos' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('1 photo removed')).toBeVisible()
+  await expect(tile('blue.jpg')).toHaveCount(0)
+
+  await visitor.goto('/albums')
+  await visitor.getByRole('link', { name: title }).click()
+  await expect(visitor.getByText('Line one')).toBeVisible()
+  await expect(visitor.getByRole('button', { name: /^Open photo/ })).toHaveCount(1)
+  await expect(visitor.getByRole('button', { name: /^(Select|Actions)/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Edit title and text' }).first().click()
+  await page.getByRole('textbox', { name: 'Title' }).fill(`${title} neu`)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('heading', { name: `${title} neu` })).toBeVisible()
+
+  await page.goto('/albums')
+  await page.getByRole('button', { name: `Select ${title}` }).focus()
+  await page.keyboard.press('Enter')
+  await dock(page).getByRole('button', { name: 'Delete selected albums' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('1 album deleted')).toBeVisible()
+  expect((await page.goto(url))!.status()).toBe(404)
+})
+
+test('photos are reordered by dragging and from their menu', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(`/albums/${album.id}`)
+  const [a, b, c] = await names(page)
+  const photo = (name: string) =>
+    page.locator('figure').filter({ has: page.getByRole('button', { name: `Select ${name}` }) })
+  const saved = () => page.waitForResponse('**/order')
+
+  let done = saved()
+  await photo(c!).dragTo(photo(a!))
+  await done
+  await expect.poll(() => names(page)).toEqual([c, a, b])
+  done = saved()
+  await photoAction(page, c!, 'Move later')
+  await done
+  await expect.poll(() => names(page)).toEqual([a, c, b])
+  done = saved()
+  await photoAction(page, b!, 'Use as cover')
+  await done
+  await page.reload()
+  expect(await names(page)).toEqual([b, a, c])
+
+  await page.route('**/order', (route) => route.fulfill({ status: 500 }))
+  await photoAction(page, c!, 'Move earlier')
+  await expect(page.getByText('Something went wrong').first()).toBeVisible()
+  await expect.poll(() => names(page)).toEqual([b, a, c])
+})
+
+test('quick moves are saved in the order they were made', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(`/albums/${album.id}`)
+  const [a, b, c] = await names(page)
+  let first = true
+  await page.route('**/order', async (route) => {
+    if (first) {
+      first = false
+      await new Promise((resolve) => setTimeout(resolve, 600))
+    }
+    await route.continue()
+  })
+  await photoAction(page, c!, 'Use as cover')
+  await photoAction(page, b!, 'Use as cover')
+  await expect.poll(() => names(page)).toEqual([b, c, a])
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+  expect(await names(page)).toEqual([b, c, a])
+})
+
+test('the photo menu works on top of the viewer', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(`/albums/${album.id}?photo=${album.photoIds[0]}`)
+  await photoAction(page, 'c0392b.jpg', 'Add to …')
+  await page
+    .getByRole('dialog', { name: 'Add to …' })
+    .getByRole('button', { name: 'Gallery', exact: true })
+    .click()
+  await expect(page.getByText('Added to Gallery')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Actions for c0392b.jpg' }).last().click()
+  await expect(page.getByText(/Shown in: .*Gallery/)).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download original' }).click()
+  expect((await download).suggestedFilename()).toBe('c0392b.jpg')
+
+  await photoAction(page, 'c0392b.jpg', 'Delete everywhere')
+  await page
+    .getByRole('dialog', { name: /everywhere/ })
+    .getByRole('button', { name: 'Delete' })
+    .click()
+  await expect(page).toHaveURL(`/albums/${album.id}`)
+  await expect(page.getByRole('button', { name: /^Open photo/ })).toHaveCount(2)
+  expect((await admin.request.get(`/media/${album.photoIds[0]}/sm`)).status()).toBe(404)
+})
+
+test('the owner can hide the tools and see what visitors see', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(`/albums/${album.id}`)
+  await dock(page).getByRole('button', { name: 'Statistics' }).click()
+  await expect(page.getByRole('dialog').getByText('Likes in the last 7 days')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await dock(page).getByRole('button', { name: 'Hide tools' }).click()
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show editing tools' }).click()
+  await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(3)
+})
+
+test('album photos can be put on the homepage and in the gallery', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  for (const target of ['homepage', 'gallery']) {
+    await page.goto(target === 'homepage' ? '/' : '/gallery')
+    if (target === 'homepage') {
+      await dock(page).getByRole('button', { name: 'Edit slideshow' }).click()
+    }
+    await dock(page).getByRole('button', { name: 'Choose existing photos' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: album.title }).click()
+    await dialog.getByRole('button', { name: 'Select 27ae60.jpg' }).click()
+    await dialog.getByRole('button', { name: 'Select 2980b9.jpg' }).click()
+    await dialog.getByRole('button', { name: 'Add' }).click()
+    await expect(page.getByRole('button', { name: 'Select 27ae60.jpg' })).toBeVisible()
+  }
+
+  await page.goto('/')
+  const slides = page.getByRole('region', { name: 'Home' })
+  await expect(slides.getByText('1 of 2')).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(slides.getByText('2 of 2')).toBeVisible()
+  await slides.getByRole('button', { name: 'Open photo 2' }).click()
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Photo 2')
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL('/')
+
+  await dock(page).getByRole('button', { name: 'Edit slideshow' }).click()
+  await dock(page).getByRole('button', { name: 'Done' }).click()
+  await expect(slides.getByText('1 of 2')).toBeVisible()
+  await slides.getByRole('button', { name: 'Pause slideshow' }).click()
+  await expect(slides.getByRole('button', { name: 'Play slideshow' })).toBeVisible()
+  for (const viewport of [
+    { width: 640, height: 360 },
+    { width: 320, height: 256 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expectUsable(page, `slideshow at ${viewport.width}px`)
+  }
+
+  const kept = album.photoIds.slice(1)
+  await admin.request.post('/api/admin/collections/delete', { data: { ids: [album.id] } })
+  expect((await admin.request.get(`/media/${album.photoIds[0]}/sm`)).status()).toBe(404)
+  expect((await admin.request.get(`/media/${kept[0]}/sm`)).status()).toBe(200)
+  for (const target of ['homepage', 'gallery']) {
+    await admin.request.post(`/api/admin/collections/${target}/remove`, { data: { ids: kept } })
+  }
+  expect((await admin.request.get(`/media/${kept[0]}/sm`)).status()).toBe(404)
+})
