@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import type { AlbumSummaryDto } from '#shared/types/api'
+
+defineProps<{ album: AlbumSummaryDto }>()
+</script>
+
+<template>
+  <NuxtLink :to="`/albums/${album.id}`" class="group block">
+    <div class="bg-soft aspect-4/3 overflow-hidden">
+      <img
+        v-if="album.coverId"
+        :src="mediaUrl(album.coverId, 'md')"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+        @contextmenu.prevent
+      />
+    </div>
+    <h3 class="mt-4 text-xl break-words">
+      <span class="group-hover:brush group-focus-visible:brush inline-block max-w-full">
+        {{ album.title }}
+      </span>
+    </h3>
+    <p class="text-muted mt-1 text-base">
+      {{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}
+    </p>
+  </NuxtLink>
+</template>
