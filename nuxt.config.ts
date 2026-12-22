@@ -1,7 +1,30 @@
+import tailwindcss from '@tailwindcss/vite'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   modules: ['nuxt-auth-utils'],
+  css: [
+    '@fontsource/be-vietnam-pro/400.css',
+    '@fontsource/be-vietnam-pro/600.css',
+    '@fontsource/be-vietnam-pro/600-italic.css',
+    '~/assets/css/brush.css',
+    '~/assets/css/main.css',
+  ],
+  vite: { plugins: [tailwindcss()] },
+  components: [{ path: '~/components', pathPrefix: false }],
   typescript: { strict: true },
+  app: {
+    head: {
+      titleTemplate: '%s · Bich Bui Photos',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#ffffff' },
+        { name: 'description', content: 'Photos by Bich Bui' },
+      ],
+      link: [{ rel: 'icon', href: '/favicon.ico' }],
+    },
+    pageTransition: { name: 'fade', mode: 'out-in' },
+  },
   runtimeConfig: {
     dataDir: './data',
     adminEmails: '',

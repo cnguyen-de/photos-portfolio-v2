@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', sans-serif;
+  --color-paper: #ffffff;
+  --color-soft: #f0f0ee;
+  --color-ink: #141414;
+  --color-muted: #565654;
+  --color-line: #8a8a87;
+  --color-bloom: #c2185b;
+  --color-bloom-dark: #951046;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  scroll-padding-top: 6rem;
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  b,
+  strong {
+    font-weight: 600;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-bloom);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
+  }
+  .page-title {
+    @apply text-3xl leading-tight break-words sm:text-4xl;
+  }
+  .album-grid {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(15.5rem,1fr))] sm:gap-x-5;
+  }
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border px-4 py-1.5 text-center font-semibold transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-white hover:border-[#3d3d3b] hover:bg-[#3d3d3b];
+  }
+  .btn-secondary {
+    @apply border-ink text-ink hover:bg-soft bg-white;
+  }
+  .btn-danger {
+    @apply border-bloom bg-bloom hover:border-bloom-dark hover:bg-bloom-dark text-white;
+  }
+  .btn-icon {
+    @apply text-ink hover:bg-soft flex h-10 w-10 items-center justify-center rounded-md bg-white transition-colors;
+  }
+  .link {
+    @apply inline-flex min-h-10 items-center gap-1.5 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2;
+  }
+  .field {
+    @apply border-line w-full rounded-md border bg-white px-3 py-2;
+  }
+}
+
+/* A black stroke behind white text, painted from left to right when it appears. */
+@utility brush {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -0.25rem -0.55rem;
+    z-index: -1;
+    background: var(--color-ink);
+    mask: var(--stroke) center / 100% 100% no-repeat;
+    animation: paint 0.5s cubic-bezier(0.5, 0, 0.5, 1) both;
+  }
+}
+
+/* The same stroke, thin, under a title. */
+@utility brush-line {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding-bottom: 0.3em;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: min(3.6em, 100%);
+    height: 0.2em;
+    background: currentColor;
+    mask: var(--stroke) center / 100% 100% no-repeat;
+    animation: paint 0.7s 0.1s cubic-bezier(0.5, 0, 0.5, 1) both;
+  }
+}
+
+/* A photo painted onto the page in three broad strokes. */
+@utility brush-photo {
+  mask-image: var(--stroke), var(--stroke-back), var(--stroke);
+  mask-repeat: no-repeat;
+  mask-position:
+    0 0,
+    100% 50%,
+    0 100%;
+  mask-size:
+    100% 56%,
+    100% 60%,
+    100% 56%;
+  animation: paint-photo 1.3s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+@keyframes paint {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes paint-photo {
+  from {
+    mask-size:
+      0 56%,
+      0 60%,
+      0 56%;
+  }
+  40% {
+    mask-size:
+      100% 56%,
+      0 60%,
+      0 56%;
+  }
+  70% {
+    mask-size:
+      100% 56%,
+      100% 60%,
+      0 56%;
+  }
+}
+@keyframes pop {
+  50% {
+    scale: 1.35;
+  }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
