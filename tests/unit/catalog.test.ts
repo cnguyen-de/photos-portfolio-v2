@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  addNewPhoto,
   addPhotos,
   createAlbum,
   deleteAlbums,
@@ -7,104 +8,120 @@ import {
   getCollection,
   getPhotoInfo,
   getStats,
-  insertPhoto,
   listAlbums,
   listFavourites,
   removePhotos,
   setLike,
   setOrder,
   updateAlbum,
-} from '../../server/utils/catalog'
+} from '../../server/utils/catalog.ts'
 import type { Db } from '../../server/utils/db'
 import { testStore } from './helpers'
 
-function seed(db: Db, ids: string[], collectionId: string) {
-  for (const id of ids) insertPhoto(db, { id, name: `${id}.jpg`, width: 3, height: 2 })
-  addPhotos(db, collectionId, ids)
+async function seed(db: Db, ids: string[], collectionId: string) {
+  for (const id of ids) {
+    await addNewPhoto(db, collectionId, { id, name: `${id}.jpg`, width: 3, height: 2 })
+  }
 }
 
-const photoIds = (db: Db, id: string) => getCollection(db, id)?.photos.map((photo) => photo.id)
+const photoIds = async (db: Db, id: string) =>
+  (await getCollection(db, id))?.photos.map((photo) => photo.id)
 
 test('each visitor counts once and only sees their own like', async () => {
   const { db } = await testStore()
-  seed(db, ['a'], 'gallery')
-  setLike(db, 'a', 'anna', true)
-  expect(setLike(db, 'a', 'anna', true)).toEqual({ likes: 1, liked: true })
-  expect(setLike(db, 'a', 'ben', true)).toEqual({ likes: 2, liked: true })
-  expect(getCollection(db, 'gallery', 'anna')?.photos[0]).toMatchObject({ likes: 2, liked: true })
-  expect(getCollection(db, 'gallery')?.photos[0]).toMatchObject({ likes: 2, liked: false })
-  expect(setLike(db, 'a', 'anna', false)).toEqual({ likes: 1, liked: false })
-  expect(setLike(db, 'a', 'anna', false)).toEqual({ likes: 1, liked: false })
-  expect(setLike(db, 'missing', 'anna', true)).toBeNull()
+  await seed(db, ['a'], 'gallery')
+  await setLike(db, 'a', 'anna', true)
+  expect(await setLike(db, 'a', 'anna', true)).toEqual({ likes: 1, liked: true })
+  expect(await setLike(db, 'a', 'ben', true)).toEqual({ likes: 2, liked: true })
+  expect((await getCollection(db, 'gallery', 'anna'))?.photos[0]).toMatchObject({
+    likes: 2,
+    liked: true,
+  })
+  expect((await getCollection(db, 'gallery'))?.photos[0]).toMatchObject({ likes: 2, liked: false })
+  expect(await setLike(db, 'a', 'anna', false)).toEqual({ likes: 1, liked: false })
+  expect(await setLike(db, 'a', 'anna', false)).toEqual({ likes: 1, liked: false })
+  expect(await setLike(db, 'missing', 'anna', true)).toBeNull()
 })
 
 test('a photo is only deleted once nothing uses it', async () => {
   const { db } = await testStore()
-  const album = createAlbum(db, 'Hanoi')
-  seed(db, ['shared', 'only'], album.id)
-  addPhotos(db, 'gallery', ['shared'])
-  setLike(db, 'only', 'anna', true)
-  expect(deleteAlbums(db, [album.id])).toEqual(['only'])
-  expect(getCollection(db, album.id)).toBeNull()
-  expect(photoIds(db, 'gallery')).toEqual(['shared'])
-  expect(removePhotos(db, 'gallery', ['shared'])).toEqual(['shared'])
+  const album = await createAlbum(db, 'Hanoi')
+  await seed(db, ['shared', 'only'], album.id)
+  await addPhotos(db, 'gallery', ['shared'])
+  await setLike(db, 'only', 'anna', true)
+  expect(await deleteAlbums(db, [album.id])).toEqual(['only'])
+  expect(await getCollection(db, album.id)).toBeNull()
+  expect(await photoIds(db, 'gallery')).toEqual(['shared'])
+  expect(await removePhotos(db, 'gallery', ['shared'])).toEqual(['shared'])
 })
 
 test('removing a photo that is not in the collection never deletes it', async () => {
   const { db } = await testStore()
-  insertPhoto(db, { id: 'loose', name: 'loose.jpg', width: 3, height: 2 })
-  expect(removePhotos(db, 'gallery', ['loose'])).toEqual([])
+  await seed(db, ['elsewhere'], 'homepage')
+  expect(await removePhotos(db, 'gallery', ['elsewhere'])).toEqual([])
+  expect(await photoIds(db, 'homepage')).toEqual(['elsewhere'])
 })
 
 test('the homepage and gallery cannot be deleted or renamed', async () => {
   const { db } = await testStore()
-  seed(db, ['a'], 'homepage')
-  expect(deleteAlbums(db, ['homepage', 'gallery'])).toEqual([])
-  expect(updateAlbum(db, 'homepage', { title: 'x' })).toBe(false)
-  expect(photoIds(db, 'homepage')).toEqual(['a'])
+  await seed(db, ['a'], 'homepage')
+  expect(await deleteAlbums(db, ['homepage', 'gallery'])).toEqual([])
+  expect(await updateAlbum(db, 'homepage', { title: 'x' })).toBe(false)
+  expect(await photoIds(db, 'homepage')).toEqual(['a'])
 })
 
 test('reordering changes the cover and tolerates an outdated list', async () => {
   const { db } = await testStore()
-  const album = createAlbum(db, 'Hanoi')
-  seed(db, ['a', 'b', 'c', 'd'], album.id)
-  setOrder(db, album.id, ['b', 'd', 'gone', 'b'])
-  expect(photoIds(db, album.id)).toEqual(['b', 'd', 'a', 'c'])
-  expect(listAlbums(db)).toEqual([{ id: album.id, title: 'Hanoi', photoCount: 4, coverId: 'b' }])
+  const album = await createAlbum(db, 'Hanoi')
+  await seed(db, ['a', 'b', 'c', 'd'], album.id)
+  await setOrder(db, album.id, ['b', 'd', 'gone', 'b'])
+  expect(await photoIds(db, album.id)).toEqual(['b', 'd', 'a', 'c'])
+  expect(await listAlbums(db)).toEqual([
+    { id: album.id, title: 'Hanoi', photoCount: 4, coverId: 'b' },
+  ])
 })
 
 test('adding a photo twice or an unknown photo changes nothing', async () => {
   const { db } = await testStore()
-  seed(db, ['a', 'b'], 'gallery')
-  addPhotos(db, 'gallery', ['a', 'nope'])
-  expect(photoIds(db, 'gallery')).toEqual(['a', 'b'])
+  await seed(db, ['a', 'b'], 'gallery')
+  await addPhotos(db, 'gallery', ['a', 'nope'])
+  expect(await photoIds(db, 'gallery')).toEqual(['a', 'b'])
 })
 
 test('favourites and statistics follow the likes', async () => {
   const { db } = await testStore()
-  seed(db, ['a', 'b', 'c'], 'gallery')
-  setLike(db, 'a', 'anna', true)
-  setLike(db, 'c', 'anna', true)
-  setLike(db, 'c', 'ben', true)
-  expect(listFavourites(db, 'ben')).toMatchObject([
+  await seed(db, ['a', 'b', 'c'], 'gallery')
+  await setLike(db, 'a', 'anna', true)
+  await setLike(db, 'c', 'anna', true)
+  await setLike(db, 'c', 'ben', true)
+  expect(await listFavourites(db, 'ben')).toMatchObject([
     { id: 'c', likes: 2, liked: true },
     { id: 'a', likes: 1, liked: false },
   ])
-  expect(getStats(db)).toMatchObject({ photos: 3, albums: 0, likes: 3, likesThisWeek: 3 })
-  expect(getStats(db, Date.now() + 8 * 24 * 60 * 60 * 1000).likesThisWeek).toBe(0)
+  expect(await getStats(db)).toMatchObject({ photos: 3, albums: 0, likes: 3, likesThisWeek: 3 })
+  expect((await getStats(db, Date.now() + 8 * 24 * 60 * 60 * 1000)).likesThisWeek).toBe(0)
 })
 
 test('deleting a photo removes it from every collection', async () => {
   const { db } = await testStore()
-  const album = createAlbum(db, 'Hanoi')
-  seed(db, ['a', 'b'], album.id)
-  addPhotos(db, 'gallery', ['a'])
-  expect(
-    getPhotoInfo(db, 'a')
-      ?.usedIn.map((item) => item.id)
-      .sort()
-  ).toEqual([album.id, 'gallery'].sort())
-  expect(deletePhotos(db, ['a', 'nope'])).toEqual(['a'])
-  expect(photoIds(db, album.id)).toEqual(['b'])
-  expect(photoIds(db, 'gallery')).toEqual([])
+  const album = await createAlbum(db, 'Hanoi')
+  await seed(db, ['a', 'b'], album.id)
+  await addPhotos(db, 'gallery', ['a'])
+  const info = await getPhotoInfo(db, 'a')
+  expect(info?.usedIn.map((item) => item.id).sort()).toEqual([album.id, 'gallery'].sort())
+  expect(await deletePhotos(db, ['a', 'nope'])).toEqual(['a'])
+  expect(await photoIds(db, album.id)).toEqual(['b'])
+  expect(await photoIds(db, 'gallery')).toEqual([])
+})
+
+test('a selection larger than the parameter limit of D1 works', async () => {
+  const { db } = await testStore()
+  const ids = Array.from({ length: 150 }, (_, i) => `p${i}`)
+  const album = await createAlbum(db, 'Large')
+  await seed(db, ids, album.id)
+  await addPhotos(db, 'gallery', ids)
+  await setOrder(db, 'gallery', ids.toReversed())
+  expect(await photoIds(db, 'gallery')).toEqual(ids.toReversed())
+  expect(await removePhotos(db, 'gallery', ids)).toEqual([])
+  expect((await deleteAlbums(db, [album.id])).toSorted()).toEqual(ids.toSorted())
 })

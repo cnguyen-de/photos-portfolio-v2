@@ -1,1 +1,1 @@
-export default defineEventHandler((event) => listFavourites(useDb(), readVisitor(event)))
+export default defineEventHandler((event) => listFavourites(useDb(event), readVisitor(event)))

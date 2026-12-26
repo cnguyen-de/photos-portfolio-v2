@@ -2,10 +2,11 @@ import type { Page } from '@playwright/test'
 import { expect, expectUsable, image, test } from './helpers'
 
 const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
-const names = (page: Page) =>
-  page
-    .getByRole('button', { name: /^Select / })
-    .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')!.slice(7)))
+async function names(page: Page) {
+  const tiles = page.getByRole('button', { name: /^Select / })
+  await tiles.first().waitFor()
+  return tiles.evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.slice(7)))
+}
 
 async function photoAction(page: Page, name: string, action: string) {
   // the viewer, when open, comes after the grid it covers
@@ -70,7 +71,8 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   await dock(page).getByRole('button', { name: 'Delete selected albums' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('1 album deleted')).toBeVisible()
-  expect((await page.goto(url))!.status()).toBe(404)
+  await page.goto(url)
+  await expect(page.getByText('Page not found')).toBeVisible()
 })
 
 test('photos are reordered by dragging and from their menu', async ({ admin, album }) => {

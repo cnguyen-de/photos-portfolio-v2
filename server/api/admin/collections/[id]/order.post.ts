@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
   const { ids } = await readValidatedBody(event, idsBody.parse)
-  setOrder(useDb(), requireCollection(event).id, ids)
+  await setOrder(useDb(event), await requireCollection(event), ids)
   return { ok: true }
 })

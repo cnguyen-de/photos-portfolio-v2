@@ -64,6 +64,8 @@ const MIN_TARGET = 40
 
 /** No sideways scrolling, no cut-off labels, and every control is large enough to hit. */
 export async function expectUsable(page: Page, where: string) {
+  // the page is empty until its data has arrived
+  await expect(page.locator('#content'), where).not.toBeEmpty()
   const report = await page.evaluate((min) => {
     const visible = (element: Element) => element.checkVisibility({ visibilityProperty: true })
     const controls = [...document.querySelectorAll('button, select, nav a, .btn')].filter(visible)

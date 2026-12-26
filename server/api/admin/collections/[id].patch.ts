@@ -7,6 +7,6 @@ const body = z
 
 export default defineEventHandler(async (event) => {
   const patch = await readValidatedBody(event, body.parse)
-  if (!updateAlbum(useDb(), getRouterParam(event, 'id')!, patch)) throw notFound()
+  if (!(await updateAlbum(useDb(event), getRouterParam(event, 'id')!, patch))) throw notFound()
   return { ok: true }
 })

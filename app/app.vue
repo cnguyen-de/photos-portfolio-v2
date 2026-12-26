@@ -1,7 +1,6 @@
 <script setup lang="ts">
-const { locale } = useI18n()
 const { isAdmin } = useAdminTools()
-useHead({ htmlAttrs: { lang: locale } })
+useSiteHead()
 </script>
 
 <template>

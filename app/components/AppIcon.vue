@@ -15,7 +15,6 @@ const PATHS = {
   images: 'M3 7h14v13H3zM7 7V4h14v13h-4M3 17l4-4 4 4 2-2 4 4',
   download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   chart: 'M5 20v-7M12 20V5M19 20v-10',
-  import: 'M12 3v10M8 9l4 4 4-4M4 14v6h16v-6',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16.500 16.500L21 21',
   pause: 'M8 5v14M16 5v14',
   play: 'M7 4l13 8-13 8z',

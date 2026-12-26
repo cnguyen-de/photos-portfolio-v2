@@ -8,5 +8,5 @@ const body = z.object({
 export default defineEventHandler(async (event) => {
   const { title, description } = await readValidatedBody(event, body.parse)
   setResponseStatus(event, 201)
-  return createAlbum(useDb(), title, description)
+  return createAlbum(useDb(event), title, description)
 })

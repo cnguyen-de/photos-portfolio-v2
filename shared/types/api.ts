@@ -30,15 +30,6 @@ export interface LikeDto {
   liked: boolean
 }
 
-export interface ImportReportDto {
-  state: 'running' | 'finished' | 'failed'
-  total: number
-  done: number
-  imported: number
-  /** v1 storage paths whose image file was in neither the import folder nor v1's storage. */
-  missing: string[]
-}
-
 export interface PhotoInfoDto {
   name: string
   addedAt: number

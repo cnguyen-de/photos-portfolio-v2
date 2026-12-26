@@ -2,20 +2,12 @@
 import type { CollectionDto } from '#shared/types/api'
 
 const { t } = useI18n()
-const route = useRoute()
-const { origin } = useRequestURL()
 
 const { data, error, refresh } = await useFetch<CollectionDto>('/api/collections/gallery', {
   deep: true,
 })
 
-const shared = computed(() => data.value?.photos.find((photo) => photo.id === route.query.photo))
-
-useSeoMeta({
-  title: () => t('nav.gallery'),
-  ogTitle: () => (shared.value ? t('nav.gallery') : undefined),
-  ogImage: () => (shared.value ? origin + mediaUrl(shared.value.id, 'md') : undefined),
-})
+useSeoMeta({ title: () => t('nav.gallery') })
 
 const { isAdmin, tools } = useAdminTools()
 const editor = useCollectionEditor(data)

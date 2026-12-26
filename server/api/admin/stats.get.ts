@@ -1,1 +1,1 @@
-export default defineEventHandler(() => getStats(useDb()))
+export default defineEventHandler((event) => getStats(useDb(event)))

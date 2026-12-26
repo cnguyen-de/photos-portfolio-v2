@@ -52,6 +52,7 @@
     "confirmDeletePhotos": "Remove {n} photo from here? If it is not used anywhere else, it is deleted for good. | Remove {n} photos from here? Those not used anywhere else are deleted for good.",
     "select": "Select {name}",
     "uploadFailed": "{name} could not be uploaded.",
+    "tooLarge": "{name} is larger than {limit} MB.",
     "retry": "Try again",
     "dismiss": "Dismiss",
     "clearSelection": "Clear selection",
@@ -72,14 +73,6 @@
   "legal": {
     "privacy": "Privacy",
     "terms": "Terms"
-  },
-  "import": {
-    "title": "Import from the old site",
-    "help": "Copies the homepage, gallery and albums from the old site. Put missing image files into the import folder on the server and run this again. Photos you removed here come back when you run it again.",
-    "start": "Start import",
-    "progress": "{done} of {total} entries checked, {imported} new photos",
-    "missing": "{count} image files are missing",
-    "failed": "The import stopped with an error. The server log has the details."
   },
   "admin": {
     "hide": "Hide tools",
@@ -113,8 +106,7 @@
     "textLabel": "Text",
     "dragHint": "Drag photos to change their order.",
     "empty": "Add the first photos",
-    "saved": "Saved",
-    "importOld": "Import from old site"
+    "saved": "Saved"
   },
   "stats": {
     "photos": "Photos",

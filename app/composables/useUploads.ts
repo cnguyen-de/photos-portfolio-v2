@@ -12,7 +12,6 @@ export interface Upload {
 
 const PARALLEL = 2
 
-// Only the browser ever mutates these, so module scope cannot leak between SSR requests.
 const uploads = ref<Upload[]>([])
 const finished = ref<Record<string, number>>({})
 let nextId = 0
@@ -23,7 +22,7 @@ export function useUploads() {
   const { t } = useI18n()
   const { fail } = useAdminAction()
 
-  if (import.meta.client && !guarded) {
+  if (!guarded) {
     guarded = true
     window.addEventListener('beforeunload', (event) => {
       if (uploads.value.some((upload) => upload.state.status !== 'failed')) event.preventDefault()
@@ -70,6 +69,10 @@ export function useUploads() {
 
   function add(collectionId: string, files: Iterable<File>) {
     for (const file of files) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        toast(t('album.tooLarge', { name: file.name, limit: MAX_UPLOAD_BYTES / 1_000_000 }))
+        continue
+      }
       uploads.value.push({ id: ++nextId, collectionId, file, state: { status: 'queued' } })
     }
     pump()

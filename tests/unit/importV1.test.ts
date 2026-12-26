@@ -1,17 +1,10 @@
 import { expect, test } from 'vitest'
-import type { ImportReportDto } from '../../shared/types/api'
-import { getCollection, listAlbums, setOrder, updateAlbum } from '../../server/utils/catalog'
-import { importCollections, type LegacyCollection } from '../../server/utils/importV1'
+import { importCollections, type LegacyCollection } from '../../scripts/import-v1.ts'
+import { getCollection, listAlbums, setOrder, updateAlbum } from '../../server/utils/catalog.ts'
 import { testImage, testStore } from './helpers'
 
 const photo = (path: string) => ({ name: path, path, url: `https://example.test/${path}` })
-const newReport = (): ImportReportDto => ({
-  state: 'running',
-  total: 0,
-  done: 0,
-  imported: 0,
-  missing: [],
-})
+const paths = (report: { missing: { path: string }[] }) => report.missing.map(({ path }) => path)
 
 const legacy: LegacyCollection[] = [
   { id: 'homepage', album: null, photos: [photo('a.jpg')] },
@@ -25,33 +18,33 @@ const legacy: LegacyCollection[] = [
 ]
 
 test('imports what is available, then fills the gaps on a second run', async () => {
-  const { db, paths } = await testStore()
-  const bytes = await testImage().toBuffer()
+  const { db, bindings } = await testStore()
+  const bytes = await testImage()
   const available = new Set(['a.jpg'])
   const load = async ({ path }: { path: string }) => (available.has(path) ? bytes : null)
 
-  const first = newReport()
-  await importCollections(db, paths, legacy, load, first)
-  expect(first).toMatchObject({ total: 4, done: 4, imported: 1, missing: ['b.jpg', 'gone.jpg'] })
-  expect(listAlbums(db)).toMatchObject([
+  const first = await importCollections(bindings, legacy, load)
+  expect(first.imported).toBe(1)
+  expect(paths(first).toSorted()).toEqual(['b.jpg', 'gone.jpg'])
+  expect(await listAlbums(db)).toMatchObject([
     { title: 'Gone', photoCount: 0 },
     { id: 'album1610308336505', photoCount: 1 },
   ])
 
-  updateAlbum(db, 'album1610308336505', { title: 'West Lake' })
+  await updateAlbum(db, 'album1610308336505', { title: 'West Lake' })
   available.add('b.jpg')
-  const second = newReport()
-  await importCollections(db, paths, legacy, load, second)
-  expect(second).toMatchObject({ imported: 1, missing: ['gone.jpg'] })
-  const album = getCollection(db, 'album1610308336505')!
+  const second = await importCollections(bindings, legacy, load)
+  expect(second.imported).toBe(1)
+  expect(paths(second)).toEqual(['gone.jpg'])
+  const album = (await getCollection(db, 'album1610308336505'))!
   expect(album).toMatchObject({ title: 'West Lake', description: 'Lake' })
   expect(album.photos.map((item) => item.name)).toEqual(['b.jpg', 'a.jpg'])
-  expect(getCollection(db, 'homepage')!.photos[0]!.id).toBe(album.photos[1]!.id)
+  expect((await getCollection(db, 'homepage'))!.photos[0]!.id).toBe(album.photos[1]!.id)
 })
 
 test('a repeated import keeps the order the owner chose', async () => {
-  const { db, paths } = await testStore()
-  const bytes = await testImage().toBuffer()
+  const { db, bindings } = await testStore()
+  const bytes = await testImage()
   const album = {
     id: 'album1',
     album: { title: 'A', description: '' },
@@ -59,9 +52,13 @@ test('a repeated import keeps the order the owner chose', async () => {
   }
   let missing = 'c'
   const load = async ({ path }: { path: string }) => (path === missing ? null : bytes)
-  await importCollections(db, paths, [album], load, newReport())
-  setOrder(db, 'album1', [getCollection(db, 'album1')!.photos[1]!.id])
+  await importCollections(bindings, [album], load)
+  await setOrder(db, 'album1', [(await getCollection(db, 'album1'))!.photos[1]!.id])
   missing = ''
-  await importCollections(db, paths, [album], load, newReport())
-  expect(getCollection(db, 'album1')!.photos.map((item) => item.name)).toEqual(['b', 'a', 'c'])
+  await importCollections(bindings, [album], load)
+  expect((await getCollection(db, 'album1'))!.photos.map((item) => item.name)).toEqual([
+    'b',
+    'a',
+    'c',
+  ])
 })

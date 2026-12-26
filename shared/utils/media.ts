@@ -1,4 +1,7 @@
 export const PHOTO_SIZES = { sm: 640, md: 1280, lg: 2400 } as const
+/** The most that Cloudflare Images accepts for one photo. */
+export const MAX_UPLOAD_BYTES = 20_000_000
+
 export type PhotoSize = keyof typeof PHOTO_SIZES
 
 export const mediaUrl = (photoId: string, size: PhotoSize) => `/media/${photoId}/${size}`

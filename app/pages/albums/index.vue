@@ -24,7 +24,7 @@ const albums = computed(() =>
 const selected = ref<string[]>([])
 const menu = ref<AlbumSummaryDto | null>(null)
 const deleting = ref<string[] | null>(null)
-const dialog = ref<'create' | 'import' | 'stats' | null>(null)
+const dialog = ref<'create' | 'stats' | null>(null)
 
 watch(tools, () => (selected.value = []))
 
@@ -58,7 +58,6 @@ const actions = computed<Action[]>(() =>
     : [
         { label: t('album.newAlbum'), icon: 'plus', run: () => (dialog.value = 'create') },
         { label: t('admin.stats'), icon: 'chart', run: () => (dialog.value = 'stats') },
-        { label: t('admin.importOld'), icon: 'import', run: () => (dialog.value = 'import') },
       ]
 )
 
@@ -163,9 +162,6 @@ const menuActions = computed<Action[]>(() => {
         @close="dialog = null"
       />
       <StatsDialog v-if="dialog === 'stats'" @close="dialog = null" />
-      <BaseDialog v-if="dialog === 'import'" :title="$t('import.title')" @close="dialog = null">
-        <ImportV1Panel @finished="refresh()" />
-      </BaseDialog>
     </template>
   </div>
 </template>

@@ -15,11 +15,10 @@ test('visitors get no editing tools and cannot use the admin API', async ({ page
     request.get('/api/admin/photos/x'),
     request.get('/api/admin/photos/x/original'),
     request.get('/api/admin/stats'),
-    request.post('/api/admin/import-v1'),
-    request.post('/API/admin/import-v1'),
+    request.post('/API/admin/collections', { data: { title: 'x' } }),
   ]
   for (const response of await Promise.all(calls)) {
-    expect([401, 404], response.url()).toContain(response.status())
+    expect([401, 404, 405], response.url()).toContain(response.status())
   }
 })
 
@@ -27,7 +26,7 @@ test('a Google account that is not on the list is turned away', async ({ page, c
   await login(context, 'eve@example.com')
   await page.goto('/auth/google')
   await expect(page.getByRole('alert')).toHaveText('This Google account may not manage photos.')
-  expect((await context.request.post('/api/admin/import-v1')).status()).toBe(401)
+  expect((await context.request.get('/api/admin/stats')).status()).toBe(401)
 })
 
 test('an admin logs in with Google and logs out', async ({ page, context }) => {

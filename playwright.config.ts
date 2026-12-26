@@ -3,6 +3,17 @@ import { defineConfig, devices } from '@playwright/test'
 const external = process.env.E2E_BASE_URL
 const baseURL = external ?? 'http://localhost:3198'
 const google = 'http://localhost:3199'
+const storage = '--local --persist-to .wrangler/e2e'
+
+const vars = {
+  NUXT_APP_SECRET: 'e2e-only-password-with-32-characters',
+  NUXT_ADMIN_EMAILS: 'admin@example.com',
+  NUXT_OAUTH_GOOGLE_CLIENT_ID: 'e2e',
+  NUXT_OAUTH_GOOGLE_CLIENT_SECRET: 'e2e',
+  NUXT_OAUTH_GOOGLE_AUTHORIZATION_URL: `${google}/auth`,
+  NUXT_OAUTH_GOOGLE_TOKEN_URL: `${google}/token`,
+  NUXT_OAUTH_GOOGLE_USER_URL: `${google}/user`,
+}
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -18,19 +29,14 @@ export default defineConfig({
       ? []
       : [
           {
-            command: 'node .output/server/index.mjs',
-            url: `${baseURL}/api/health`,
-            env: {
-              PORT: '3198',
-              NUXT_DATA_DIR: '.e2e-data',
-              NUXT_APP_SECRET: 'e2e-only-password-with-32-characters',
-              NUXT_ADMIN_EMAILS: 'admin@example.com',
-              NUXT_OAUTH_GOOGLE_CLIENT_ID: 'e2e',
-              NUXT_OAUTH_GOOGLE_CLIENT_SECRET: 'e2e',
-              NUXT_OAUTH_GOOGLE_AUTHORIZATION_URL: `${google}/auth`,
-              NUXT_OAUTH_GOOGLE_TOKEN_URL: `${google}/token`,
-              NUXT_OAUTH_GOOGLE_USER_URL: `${google}/user`,
-            },
+            command: [
+              'rm -rf .wrangler/e2e',
+              `CI=1 wrangler d1 migrations apply photos-portfolio ${storage}`,
+              `wrangler dev --port 3198 ${storage} ${Object.entries(vars)
+                .map(([name, value]) => `--var ${name}:${value}`)
+                .join(' ')}`,
+            ].join(' && '),
+            url: `${baseURL}/api/albums`,
           },
         ]),
   ],

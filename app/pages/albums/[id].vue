@@ -5,7 +5,6 @@ import type { Action } from '~/utils/action'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { origin } = useRequestURL()
 
 const id = String(route.params.id)
 const { data, error, refresh } = await useFetch<CollectionDto>(
@@ -17,16 +16,7 @@ if (error.value?.statusCode === 404 || (data.value && data.value.kind !== 'album
   throw createError({ statusCode: 404, statusMessage: 'Album not found', fatal: true })
 }
 
-const cover = computed(() => {
-  const photos = data.value?.photos
-  return photos?.find((photo) => photo.id === route.query.photo) ?? photos?.[0]
-})
-
-useSeoMeta({
-  title: () => data.value?.title ?? t('nav.album'),
-  ogTitle: () => data.value?.title ?? t('nav.album'),
-  ogImage: () => (cover.value ? origin + mediaUrl(cover.value.id, 'md') : undefined),
-})
+useSeoMeta({ title: () => data.value?.title ?? t('nav.album') })
 
 const { data: albums } = await useFetch<AlbumSummaryDto[]>('/api/albums')
 const next = computed(() => {

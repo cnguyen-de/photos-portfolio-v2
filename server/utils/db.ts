@@ -1,36 +1,19 @@
-import Database from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import * as schema from '../db/schema'
+import type { D1Database, ImagesBinding, R2Bucket, RateLimit } from '@cloudflare/workers-types'
+import { drizzle } from 'drizzle-orm/d1'
+import type { H3Event } from 'h3'
+
+/** What wrangler.jsonc binds to the Worker. */
+export interface Bindings {
+  DB: D1Database
+  PHOTOS: R2Bucket
+  IMAGES: ImagesBinding
+  LIKE_LIMIT: RateLimit
+}
 
 export type Db = ReturnType<typeof openDb>
 
-export function openDb(file: string, migrationsFolder = 'drizzle') {
-  const client = new Database(file)
-  client.pragma('journal_mode = WAL')
-  client.pragma('foreign_keys = ON')
-  client.pragma('busy_timeout = 5000')
-  const db = drizzle({ client, schema })
-  migrate(db, { migrationsFolder })
-  const createdAt = Date.now()
-  db.insert(schema.collections)
-    .values([
-      { id: 'homepage', kind: 'homepage', title: 'Homepage', createdAt },
-      { id: 'gallery', kind: 'gallery', title: 'Gallery', createdAt },
-    ])
-    .onConflictDoNothing()
-    .run()
-  return db
-}
+export const openDb = (database: D1Database) => drizzle(database)
 
-let instance: Db | undefined
+export const useBindings = (event: H3Event) => event.context.cloudflare.env as unknown as Bindings
 
-export function initDb(file: string) {
-  instance ??= openDb(file)
-  return instance
-}
-
-export function useDb() {
-  if (!instance) throw new Error('Database used before startup finished')
-  return instance
-}
+export const useDb = (event: H3Event) => openDb(useBindings(event).DB)

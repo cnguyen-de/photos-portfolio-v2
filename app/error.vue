@@ -3,12 +3,12 @@ import type { NuxtError } from '#app'
 
 const props = defineProps<{ error: NuxtError }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const message = computed(() =>
   t(props.error.statusCode === 404 ? 'common.notFound' : 'common.error')
 )
 
-useHead({ htmlAttrs: { lang: locale } })
+useSiteHead()
 useSeoMeta({ title: () => message.value })
 </script>
 

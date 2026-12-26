@@ -1,15 +1,14 @@
 /**
  * Runs the built site with sample photos, in its own data folder. The login accepts everyone as
- * admin, so this only listens on this computer. Delete .data/demo to start over.
+ * admin, so this only listens on this computer. Delete .wrangler/demo to start over.
  */
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-import Database from 'better-sqlite3'
 
 const SITE = 'http://localhost:3100'
 const GOOGLE = 'http://localhost:3101'
-const DATA = '.data/demo'
+const STORAGE = ['--local', '--persist-to', '.wrangler/demo']
+const WRANGLER = 'node_modules/.bin/wrangler'
 const EMAIL = 'admin@example.com'
 
 // Numbers are photo ids on picsum.photos (free Unsplash photos).
@@ -118,39 +117,53 @@ async function fill() {
     await api(`/${id}/photos`, cookie, pick(photos))
     await api(`/${id}/order`, cookie, pick(photos))
   }
-  const db = new Database(join(DATA, 'photos.sqlite'))
-  const like = db.prepare('insert into likes (photo_id, visitor_id, created_at) values (?, ?, ?)')
-  for (const [photo, count] of Object.entries(LIKES)) {
-    for (let i = 0; i < count; i++) {
-      like.run(stored.get(Number(photo)), `demo-${i}`, Date.now() - i * 26 * 60 * 60 * 1000)
-    }
-  }
-  db.close()
+  const likes = Object.entries(LIKES).flatMap(([photo, count]) =>
+    Array.from({ length: count }, (_, i) => {
+      const createdAt = Date.now() - i * 26 * 60 * 60 * 1000
+      return `('${stored.get(Number(photo))}', 'demo-${i}', ${createdAt})`
+    })
+  )
+  database(
+    'execute',
+    'photos-portfolio',
+    '--command',
+    `insert into likes values ${likes.join(', ')}`
+  )
+}
+
+function database(...args: string[]) {
+  execFileSync(WRANGLER, ['d1', ...args, ...STORAGE], {
+    env: { ...process.env, CI: '1' },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
 }
 
 if (!existsSync('.output/server/index.mjs')) throw new Error('Run "pnpm build" first')
 
+database('migrations', 'apply', 'photos-portfolio')
+
+const vars = {
+  NUXT_APP_SECRET: 'demo-only-secret-with-over-32-characters',
+  NUXT_ADMIN_EMAILS: EMAIL,
+  NUXT_OAUTH_GOOGLE_CLIENT_ID: 'demo',
+  NUXT_OAUTH_GOOGLE_CLIENT_SECRET: 'demo',
+  NUXT_OAUTH_GOOGLE_AUTHORIZATION_URL: `${GOOGLE}/auth`,
+  NUXT_OAUTH_GOOGLE_TOKEN_URL: `${GOOGLE}/token`,
+  NUXT_OAUTH_GOOGLE_USER_URL: `${GOOGLE}/user`,
+}
 const children = [
   spawn('node', ['tests/e2e/fake-google.ts'], {
     stdio: 'inherit',
     env: { ...process.env, FAKE_GOOGLE_PORT: '3101', FAKE_GOOGLE_EMAIL: EMAIL },
   }),
-  spawn('node', ['.output/server/index.mjs'], {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      HOST: 'localhost',
-      PORT: '3100',
-      NUXT_DATA_DIR: DATA,
-      NUXT_APP_SECRET: 'demo-only-secret-with-over-32-characters',
-      NUXT_ADMIN_EMAILS: EMAIL,
-      NUXT_OAUTH_GOOGLE_CLIENT_ID: 'demo',
-      NUXT_OAUTH_GOOGLE_CLIENT_SECRET: 'demo',
-      NUXT_OAUTH_GOOGLE_AUTHORIZATION_URL: `${GOOGLE}/auth`,
-      NUXT_OAUTH_GOOGLE_TOKEN_URL: `${GOOGLE}/token`,
-      NUXT_OAUTH_GOOGLE_USER_URL: `${GOOGLE}/user`,
-    },
-  }),
+  spawn(
+    WRANGLER,
+    [
+      ...['dev', '--ip', 'localhost', '--port', '3100', ...STORAGE],
+      ...Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
+    ],
+    { stdio: ['ignore', 'ignore', 'inherit'] }
+  ),
 ]
 const stop = () => children.forEach((child) => child.kill())
 process.on('exit', stop)

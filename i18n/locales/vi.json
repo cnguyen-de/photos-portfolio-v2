@@ -52,6 +52,7 @@
     "confirmDeletePhotos": "Xóa {n} ảnh khỏi đây? Ảnh không được dùng ở nơi khác sẽ bị xóa vĩnh viễn. | Xóa {n} ảnh khỏi đây? Ảnh không được dùng ở nơi khác sẽ bị xóa vĩnh viễn.",
     "select": "Chọn {name}",
     "uploadFailed": "Không thể tải lên {name}.",
+    "tooLarge": "{name} lớn hơn {limit} MB.",
     "retry": "Thử lại",
     "dismiss": "Đóng",
     "clearSelection": "Bỏ chọn",
@@ -72,14 +73,6 @@
   "legal": {
     "privacy": "Quyền riêng tư",
     "terms": "Điều khoản"
-  },
-  "import": {
-    "title": "Nhập từ trang cũ",
-    "help": "Sao chép trang chủ, trưng bày và các tập ảnh từ trang cũ. Đặt các tệp ảnh còn thiếu vào thư mục import trên máy chủ rồi chạy lại. Ảnh đã xóa ở đây sẽ xuất hiện lại khi chạy lại.",
-    "start": "Bắt đầu nhập",
-    "progress": "Đã kiểm tra {done}/{total} mục, {imported} ảnh mới",
-    "missing": "Thiếu {count} tệp ảnh",
-    "failed": "Quá trình nhập bị dừng do lỗi. Xem chi tiết trong nhật ký máy chủ."
   },
   "admin": {
     "hide": "Ẩn công cụ",
@@ -113,8 +106,7 @@
     "textLabel": "Mô tả",
     "dragHint": "Kéo ảnh để đổi thứ tự.",
     "empty": "Thêm những ảnh đầu tiên",
-    "saved": "Đã lưu",
-    "importOld": "Nhập từ trang cũ"
+    "saved": "Đã lưu"
   },
   "stats": {
     "photos": "Ảnh",

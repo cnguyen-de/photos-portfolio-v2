@@ -2,6 +2,13 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
+  // The app is a folder of files. The Worker only answers what wrangler.jsonc sends to it.
+  ssr: false,
+  nitro: {
+    preset: 'cloudflare_module',
+    cloudflare: { deployConfig: true, nodeCompat: true },
+    prerender: { routes: ['/'] },
+  },
   modules: ['@nuxtjs/i18n', 'nuxt-auth-utils'],
   css: [
     '@fontsource/be-vietnam-pro/400.css',
@@ -15,7 +22,7 @@ export default defineNuxtConfig({
   typescript: { strict: true },
   app: {
     head: {
-      titleTemplate: '%s · Bich Bui Photos',
+      title: 'Bich Bui Photos',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'theme-color', content: '#ffffff' },
@@ -26,9 +33,7 @@ export default defineNuxtConfig({
     pageTransition: { name: 'fade', mode: 'out-in' },
   },
   runtimeConfig: {
-    dataDir: './data',
     adminEmails: '',
-    maxUploadMb: 60,
     oauth: {
       google: {
         authorizationURL: 'https://accounts.google.com/o/oauth2/v2/auth',

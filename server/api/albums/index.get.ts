@@ -1,1 +1,1 @@
-export default defineEventHandler(() => listAlbums(useDb()))
+export default defineEventHandler((event) => listAlbums(useDb(event)))
