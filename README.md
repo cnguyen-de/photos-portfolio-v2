@@ -62,18 +62,9 @@ an account.
 
 - A photo can be up to 20 MB, because Cloudflare Images accepts no more. JPEG, PNG, WebP, AVIF, GIF
   and HEIC work, TIFF does not. HEIC only works on the real site, not on your machine.
-- Every upload makes three web sizes and a tiny blurred preview. The free plan includes 5,000 images a
-  month, so about 1,250 photos.
+- Every upload makes three web sizes. The free plan includes 5,000 a month, so about 1,600 photos.
 - The free plan stores 10 GB of photos, originals included, and answers 100,000 requests a day.
   Every photo a visitor's browser has not cached yet is one request.
-
-### After migration 0002
-
-Photos and albums from before it have no blurred preview and no readable address yet. This adds both
-once, after the deploy. The site works without it, and old links keep working.
-
-    node scripts/backfill.ts            # this machine
-    node scripts/backfill.ts --remote   # the real site
 
 ## Import the old site
 

@@ -101,23 +101,6 @@ test('a link with the old id leads to the readable address', async ({ page, albu
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Photo 1')
 })
 
-test('a blurred preview fills the place of a photo until it has loaded', async ({
-  page,
-  album,
-}) => {
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route('**/media/**', async (route) => {
-    await held
-    await route.continue()
-  })
-  await page.goto(album.path)
-  const photo = page.locator('figure img').first()
-  await expect(photo).toHaveCSS('background-image', /^url\("data:image\/svg/)
-  release()
-  await expect(photo).toHaveCSS('background-image', 'none')
-})
-
 test('the gallery shows random photos and links their album', async ({ page, album }) => {
   // a link to a photo that is not in the gallery makes sure that it is among the random ones
   await page.goto(`/gallery?photo=${album.photoIds[1]}`)

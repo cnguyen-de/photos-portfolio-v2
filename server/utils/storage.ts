@@ -1,12 +1,9 @@
-import { Buffer } from 'node:buffer'
 import type { ImagesBinding, ReadableStream as WorkerStream } from '@cloudflare/workers-types'
 import { PHOTO_SIZES, type PhotoSize } from '../../shared/utils/media.ts'
 import type { Bindings } from './db.ts'
 
 /** R2 deletes at most this many files at once. */
 const MAX_DELETE = 1000
-/** Longest side of the preview. It is stored in the database, so it must stay tiny. */
-const PREVIEW_SIDE = 24
 
 type Store = Pick<Bindings, 'PHOTOS' | 'IMAGES'>
 
@@ -29,16 +26,12 @@ const streamOf = (bytes: Uint8Array) =>
   }) as unknown as WorkerStream
 
 /** Upright, without metadata such as GPS, and never larger than the original. */
-async function shrink(images: ImagesBinding, bytes: Uint8Array, side: number, quality = 82) {
+async function shrink(images: ImagesBinding, bytes: Uint8Array, side: number) {
   const result = await images
     .input(streamOf(bytes))
     .transform({ width: side, height: side, fit: 'scale-down' })
-    .output({ format: 'image/webp', quality, anim: false })
+    .output({ format: 'image/webp', quality: 82, anim: false })
   return new Uint8Array(await result.response().arrayBuffer())
-}
-
-export async function makePreview(images: ImagesBinding, bytes: Uint8Array) {
-  return Buffer.from(await shrink(images, bytes, PREVIEW_SIDE, 50)).toString('base64')
 }
 
 async function readInfo(images: ImagesBinding, bytes: Uint8Array) {
@@ -61,11 +54,7 @@ export async function storePhotoFiles({ PHOTOS, IMAGES }: Store, bytes: Uint8Arr
     }))
   )
   const largest = sizes.reduce((a, b) => (b.side > a.side ? b : a))
-  const smallest = sizes.reduce((a, b) => (b.side < a.side ? b : a))
-  const [{ width, height }, preview] = await Promise.all([
-    readInfo(IMAGES, largest.file),
-    makePreview(IMAGES, smallest.file),
-  ])
+  const { width, height } = await readInfo(IMAGES, largest.file)
 
   const id = crypto.randomUUID()
   const saved = await Promise.allSettled([
@@ -77,7 +66,7 @@ export async function storePhotoFiles({ PHOTOS, IMAGES }: Store, bytes: Uint8Arr
     await removePhotoFiles({ PHOTOS }, [id])
     throw failed.reason
   }
-  return { id, width, height, preview }
+  return { id, width, height }
 }
 
 export async function removePhotoFiles({ PHOTOS }: Pick<Store, 'PHOTOS'>, ids: string[]) {

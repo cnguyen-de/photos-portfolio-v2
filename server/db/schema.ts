@@ -7,8 +7,6 @@ export const photos = sqliteTable(
     name: text('name').notNull(),
     width: integer('width').notNull(),
     height: integer('height').notNull(),
-    /** A tiny WebP in base64, shown blurred until the photo has loaded. */
-    preview: text('preview'),
     /** v1 Firebase Storage object path. Lets the importer skip photos it already has. */
     legacyPath: text('legacy_path'),
     createdAt: integer('created_at').notNull(),

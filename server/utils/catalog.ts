@@ -1,17 +1,5 @@
 import type { D1Result } from '@cloudflare/workers-types'
-import {
-  and,
-  asc,
-  count,
-  countDistinct,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  not,
-  sql,
-  type SQL,
-} from 'drizzle-orm'
+import { and, asc, count, countDistinct, desc, eq, inArray, not, sql, type SQL } from 'drizzle-orm'
 import type {
   AlbumSummaryDto,
   CollectionDto,
@@ -36,7 +24,6 @@ const photoColumns = (visitorId: string) => ({
   name: photos.name,
   width: photos.width,
   height: photos.height,
-  preview: photos.preview,
   likes: sql<number>`(select count(*) from ${likes} where ${likes.photoId} = ${photos.id})`,
   liked:
     sql<boolean>`exists (select 1 from ${likes} where ${likes.photoId} = ${photos.id} and ${likes.visitorId} = ${visitorId})`.mapWith(
@@ -95,7 +82,6 @@ export async function listAlbums(db: Db): Promise<AlbumSummaryDto[]> {
       title: collections.title,
       createdAt: collections.createdAt,
       coverId: photos.id,
-      coverPreview: photos.preview,
       photoCount: sql<number>`(select count(*) from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id})`,
     })
     .from(collections)
@@ -131,29 +117,6 @@ export async function createAlbum(
       .onConflictDoNothing({ target: collections.slug })
   )
   return { id, slug, title }
-}
-
-/** For albums that are older than the slugs. */
-export async function addMissingSlugs(db: Db) {
-  const albums = await db
-    .select({ id: collections.id, title: collections.title })
-    .from(collections)
-    .where(isNull(collections.slug))
-    .orderBy(asc(collections.position))
-  for (const { id, title } of albums) {
-    await claimSlug(title, (slug) =>
-      db
-        .update(collections)
-        .set({ slug })
-        .where(
-          and(
-            eq(collections.id, id),
-            sql`not exists (select 1 from collections as other where other.slug = ${slug})`
-          )
-        )
-    )
-  }
-  return albums.length
 }
 
 export async function updateAlbum(

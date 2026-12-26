@@ -20,8 +20,6 @@ test('stores web sizes without enlarging and drops metadata such as GPS', async 
   expect(small).toMatchObject({ format: 'webp', width: 640, height: 320 })
   expect(small.exif).toBeUndefined()
   expect(await storedFiles()).toHaveLength(4)
-  const preview = await sharp(Buffer.from(photo.preview, 'base64')).metadata()
-  expect(preview).toMatchObject({ format: 'webp', width: 24, height: 12 })
   await removePhotoFiles(bindings, [photo.id])
   expect(await storedFiles()).toEqual([])
 })

@@ -5,8 +5,6 @@ export interface PhotoDto {
   name: string
   width: number
   height: number
-  /** A tiny WebP in base64, for `previewBackground`. */
-  preview: string | null
   likes: number
   /** Whether the visitor making the request likes this photo. */
   liked: boolean
@@ -29,7 +27,6 @@ export interface AlbumSummaryDto {
   title: string
   photoCount: number
   coverId: string | null
-  coverPreview: string | null
   createdAt: number
 }
 

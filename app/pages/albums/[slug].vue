@@ -111,9 +111,10 @@ async function onSaved() {
         </h2>
       </div>
       <div class="brush-photo h-[clamp(11rem,24vw,20rem)]">
-        <BlurImage
+        <img
           v-if="next.coverId"
-          :preview="next.coverPreview"
+          loading="lazy"
+          @contextmenu.prevent
           :src="mediaUrl(next.coverId, 'lg')"
           alt=""
           class="h-full w-full object-cover"

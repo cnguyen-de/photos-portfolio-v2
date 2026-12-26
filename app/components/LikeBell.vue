@@ -88,8 +88,7 @@ function timeAgo(at: number) {
             :class="{ 'outline-bloom outline-2': item.newLikes }"
             @click="open = false"
           >
-            <BlurImage
-              :preview="item.photo.preview"
+            <img
               :src="mediaUrl(item.photo.id, 'sm')"
               alt=""
               class="h-16 w-16 shrink-0 rounded-xl object-cover"
