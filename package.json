@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm db:local && nuxt dev",
     "build": "nuxt build",
-    "deploy": "pnpm build && wrangler d1 migrations apply photos-portfolio --remote && wrangler deploy",
+    "deploy": "pnpm build && wrangler d1 migrations apply photos-portfolio --remote && wrangler deploy --domain bichbui.com --domain www.bichbui.com",
     "preview": "pnpm db:local && wrangler dev",
     "demo": "node scripts/demo.ts",
     "postinstall": "nuxt prepare",

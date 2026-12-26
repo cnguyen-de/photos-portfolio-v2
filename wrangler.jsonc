@@ -2,6 +2,8 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "photos-portfolio",
   "compatibility_date": "2026-12-01",
+  // Keeps the address at workers.dev next to the domains, which are in the deploy script.
+  "workers_dev": true,
   // The app is a folder of files. Only these paths run code.
   "assets": {
     "html_handling": "drop-trailing-slash",

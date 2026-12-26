@@ -50,8 +50,9 @@ an account.
    pnpm wrangler secret put NUXT_OAUTH_GOOGLE_CLIENT_SECRET
    ```
 
-4. For an address of your own, the domain must use Cloudflare's nameservers. Then add it to the
-   Worker under Settings, Domains & Routes, and add its redirect URI to the Google client.
+4. The site's own addresses are in the `deploy` script in `package.json`. Their domain must use
+   Cloudflare's nameservers. The first deploy then creates the DNS records. Add the redirect URI of
+   the new address to the Google client too.
 
 ### Every time
 
