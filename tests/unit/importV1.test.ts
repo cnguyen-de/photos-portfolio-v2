@@ -27,8 +27,8 @@ test('imports what is available, then fills the gaps on a second run', async () 
   expect(first.imported).toBe(1)
   expect(paths(first).toSorted()).toEqual(['b.jpg', 'gone.jpg'])
   expect(await listAlbums(db)).toMatchObject([
+    { id: 'album1610308336505', slug: 'ho-tay', photoCount: 1 },
     { title: 'Gone', photoCount: 0 },
-    { id: 'album1610308336505', photoCount: 1 },
   ])
 
   await updateAlbum(db, 'album1610308336505', { title: 'West Lake' })

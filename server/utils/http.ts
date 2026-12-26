@@ -29,6 +29,13 @@ export function ensureVisitor(event: H3Event) {
 
 export async function requireCollection(event: H3Event) {
   const id = getRouterParam(event, 'id')!
-  if (!(await hasCollection(useDb(event), id))) throw notFound()
+  if (!(await findKind(useDb(event), id))) throw notFound()
+  return id
+}
+
+/** New photos always start in an album. The homepage and gallery choose from those. */
+export async function requireAlbum(event: H3Event) {
+  const id = getRouterParam(event, 'id')!
+  if ((await findKind(useDb(event), id)) !== 'album') throw notFound()
   return id
 }

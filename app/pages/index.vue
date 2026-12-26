@@ -25,8 +25,8 @@ const viewable = computed(() => [...new Set([...slides.value, ...(favourites.val
 const newest = computed(() =>
   (albums.value ?? [])
     .filter((album) => album.photoCount > 0)
-    .slice(-4)
-    .reverse()
+    .toSorted((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 4)
 )
 
 const { isAdmin, tools } = useAdminTools()
@@ -65,7 +65,8 @@ const adminActions = computed<Action[]>(() => [
       <div v-else-if="!newest.length && !error" class="page">
         <EmptyCollection
           :text="$t('album.emptyGallery')"
-          :add="tools ? editor.pickFiles : undefined"
+          :add="tools ? () => (editor.dialog.value = { kind: 'choose' }) : undefined"
+          :add-label="$t('album.addPhoto')"
         />
       </div>
 

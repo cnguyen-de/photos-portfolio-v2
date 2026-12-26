@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { uploads, retry, dismiss } = useUploads()
+const LIMIT = MAX_UPLOAD_BYTES / 1_000_000
 const active = computed(() => uploads.value.filter((item) => item.state.status !== 'failed'))
 </script>
 
@@ -7,7 +8,7 @@ const active = computed(() => uploads.value.filter((item) => item.state.status !
   <section
     v-if="uploads.length"
     role="status"
-    class="border-line fixed right-3 bottom-20 z-30 max-h-[45dvh] w-[min(24rem,calc(100%-1.5rem))] overflow-auto rounded-2xl border-2 bg-white p-4 shadow-2xl"
+    class="border-line fixed right-3 bottom-20 z-30 max-h-[45dvh] w-[min(24rem,calc(100%-1.5rem))] bg-paper overflow-auto rounded-2xl border-2 p-4 shadow-2xl"
   >
     <h2 class="text-base font-semibold">
       {{ active.length ? $t('admin.uploading', active.length) : $t('admin.failed') }}
@@ -16,10 +17,15 @@ const active = computed(() => uploads.value.filter((item) => item.state.status !
       <li v-for="upload of uploads" :key="upload.id">
         <template v-if="upload.state.status === 'failed'">
           <p class="text-bloom font-semibold break-words">
-            {{ $t('album.uploadFailed', { name: upload.file.name }) }}
+            {{ $t(`upload.${upload.state.reason}`, { name: upload.file.name, limit: LIMIT }) }}
           </p>
           <div class="mt-1 flex flex-wrap gap-2">
-            <button type="button" class="btn btn-primary" @click="retry(upload.id)">
+            <button
+              v-if="['offline', 'other'].includes(upload.state.reason)"
+              type="button"
+              class="btn btn-primary"
+              @click="retry(upload.id)"
+            >
               {{ $t('album.retry') }}
             </button>
             <button type="button" class="btn btn-secondary" @click="dismiss(upload.id)">

@@ -4,7 +4,6 @@ import type { Action } from '~/utils/action'
 const props = defineProps<{ actions?: Action[] }>()
 
 const { t } = useI18n()
-const { toast } = useToast()
 const { tools } = useAdminTools()
 const editor = injectCollectionEditor()!
 const { selected, dialog, collection, ids } = editor
@@ -12,6 +11,8 @@ const placeName = usePlaceName()
 
 const dropping = ref(false)
 const showStats = ref(false)
+// new photos always start in an album; the homepage and gallery choose from those
+const uploads = computed(() => collection.value?.kind === 'album')
 const name = computed(() => (collection.value ? placeName(collection.value) : ''))
 
 const actions = computed<Action[]>(() => {
@@ -38,7 +39,9 @@ const actions = computed<Action[]>(() => {
     ]
   }
   return [
-    { label: t('admin.addPhotos'), icon: 'plus', run: editor.pickFiles },
+    ...(uploads.value
+      ? [{ label: t('admin.addPhotos'), icon: 'plus' as const, run: editor.pickFiles }]
+      : []),
     { label: t('album.addPhoto'), icon: 'images', run: () => (dialog.value = { kind: 'choose' }) },
     ...(props.actions ?? []),
     { label: t('admin.stats'), icon: 'chart', run: () => (showStats.value = true) },
@@ -61,11 +64,7 @@ function onDrop(event: DragEvent) {
   dropping.value = false
   if (!tools.value || !hasFiles(event)) return
   event.preventDefault()
-  const images = [...(event.dataTransfer?.files ?? [])].filter(
-    (file) => !file.type || file.type.startsWith('image/')
-  )
-  if (images.length) editor.addFiles(images)
-  else toast(t('common.error'))
+  if (uploads.value) editor.addFiles([...(event.dataTransfer?.files ?? [])])
 }
 
 onMounted(() => {
@@ -93,7 +92,7 @@ async function onChosen() {
       v-if="dropping"
       class="border-bloom bg-paper/90 pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-3xl border-4 border-dashed p-6 text-center text-2xl font-semibold"
     >
-      {{ $t('admin.dropHere', { name }) }}
+      {{ uploads ? $t('admin.dropHere', { name }) : $t('admin.dropInAlbum') }}
     </div>
 
     <StatsDialog v-if="showStats" @close="showStats = false" />

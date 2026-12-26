@@ -5,13 +5,18 @@ export interface PhotoDto {
   name: string
   width: number
   height: number
+  /** A tiny WebP in base64, for `previewBackground`. */
+  preview: string | null
   likes: number
   /** Whether the visitor making the request likes this photo. */
   liked: boolean
+  /** The albums that show the photo. */
+  albums: { slug: string; title: string }[]
 }
 
 export interface CollectionDto {
   id: string
+  slug: string
   kind: CollectionKind
   title: string
   description: string
@@ -20,9 +25,12 @@ export interface CollectionDto {
 
 export interface AlbumSummaryDto {
   id: string
+  slug: string
   title: string
   photoCount: number
   coverId: string | null
+  coverPreview: string | null
+  createdAt: number
 }
 
 export interface LikeDto {
@@ -42,4 +50,17 @@ export interface StatsDto {
   likes: number
   likesThisWeek: number
   top: PhotoDto[]
+}
+
+export interface LikeNewsDto {
+  /** How many photos have likes that this admin has not seen yet. */
+  unread: number
+  /** The photos that were liked last. */
+  items: {
+    photo: PhotoDto
+    lastLikedAt: number
+    newLikes: number
+    /** A place that shows the photo. */
+    place: { kind: CollectionKind; slug: string }
+  }[]
 }

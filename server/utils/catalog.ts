@@ -1,13 +1,29 @@
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
+import type { D1Result } from '@cloudflare/workers-types'
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  not,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import type {
   AlbumSummaryDto,
   CollectionDto,
+  CollectionKind,
   LikeDto,
+  LikeNewsDto,
   PhotoDto,
   PhotoInfoDto,
   StatsDto,
 } from '../../shared/types/api.ts'
-import { collectionPhotos, collections, likes, photos } from '../db/schema.ts'
+import { slugify } from '../../shared/utils/slug.ts'
+import { adminReads, collectionPhotos, collections, likes, photos } from '../db/schema.ts'
 import type { Db } from './db.ts'
 
 const NO_VISITOR = ''
@@ -20,27 +36,36 @@ const photoColumns = (visitorId: string) => ({
   name: photos.name,
   width: photos.width,
   height: photos.height,
+  preview: photos.preview,
   likes: sql<number>`(select count(*) from ${likes} where ${likes.photoId} = ${photos.id})`,
   liked:
     sql<boolean>`exists (select 1 from ${likes} where ${likes.photoId} = ${photos.id} and ${likes.visitorId} = ${visitorId})`.mapWith(
       Boolean
     ),
+  albums: sql<PhotoDto['albums']>`(
+    select json_group_array(json_object('slug', coalesce(slug, id), 'title', title) order by collections.position)
+    from collections join collection_photos on collection_id = id
+    where photo_id = photos.id and kind = 'album')`.mapWith((json: string) => JSON.parse(json)),
 })
 
-export async function hasCollection(db: Db, id: string) {
+export async function findKind(db: Db, id: string) {
   const found = await db
-    .select({ id: collections.id })
+    .select({ kind: collections.kind })
     .from(collections)
     .where(eq(collections.id, id))
     .get()
-  return Boolean(found)
+  return found?.kind
 }
 
+const slugColumn = sql<string>`coalesce(${collections.slug}, ${collections.id})`
+
+/** Finds a collection by its id or by its slug. */
 export async function getCollection(
   db: Db,
-  id: string,
+  idOrSlug: string,
   visitorId = NO_VISITOR
 ): Promise<CollectionDto | null> {
+  const id = sql`(select id from collections where id = ${idOrSlug} or slug = ${idOrSlug} order by id = ${idOrSlug} desc limit 1)`
   const [[collection], items] = await db.batch([
     db.select().from(collections).where(eq(collections.id, id)),
     db
@@ -51,35 +76,84 @@ export async function getCollection(
       .orderBy(asc(collectionPhotos.position)),
   ])
   if (!collection) return null
-  const { kind, title, description } = collection
-  return { id, kind, title, description, photos: items satisfies PhotoDto[] }
+  const { kind, title, description, slug } = collection
+  return {
+    id: collection.id,
+    slug: slug ?? collection.id,
+    kind,
+    title,
+    description,
+    photos: items satisfies PhotoDto[],
+  }
 }
 
 export async function listAlbums(db: Db): Promise<AlbumSummaryDto[]> {
   return db
     .select({
       id: collections.id,
+      slug: slugColumn,
       title: collections.title,
+      createdAt: collections.createdAt,
+      coverId: photos.id,
+      coverPreview: photos.preview,
       photoCount: sql<number>`(select count(*) from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id})`,
-      coverId: sql<
-        string | null
-      >`(select ${collectionPhotos.photoId} from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id} order by ${collectionPhotos.position} limit 1)`,
     })
     .from(collections)
+    .leftJoin(
+      photos,
+      sql`${photos.id} = (select ${collectionPhotos.photoId} from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id} order by ${collectionPhotos.position} limit 1)`
+    )
     .where(eq(collections.kind, 'album'))
-    .orderBy(asc(collections.createdAt), asc(collections.id))
+    .orderBy(asc(collections.position), asc(collections.createdAt), asc(collections.id))
 }
 
+/** The first of `ho-tay`, `ho-tay-2`, `ho-tay-3` … that `save` accepts. */
+async function claimSlug(title: string, save: (slug: string) => Promise<D1Result>) {
+  const base = slugify(title)
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`
+    if ((await save(slug)).meta.changes > 0) return slug
+  }
+}
+
+/** Adds an album at the end of the list. */
 export async function createAlbum(
   db: Db,
   title: string,
-  description = ''
-): Promise<AlbumSummaryDto> {
-  const id = crypto.randomUUID()
-  await db
-    .insert(collections)
-    .values({ id, kind: 'album', title, description, createdAt: Date.now() })
-  return { id, title, photoCount: 0, coverId: null }
+  description = '',
+  { id = crypto.randomUUID() as string, createdAt = Date.now() } = {}
+): Promise<Pick<AlbumSummaryDto, 'id' | 'slug' | 'title'>> {
+  const position = sql`(select max(position) + 1 from collections)`
+  const slug = await claimSlug(title, (candidate) =>
+    db
+      .insert(collections)
+      .values({ id, kind: 'album', slug: candidate, title, description, position, createdAt })
+      .onConflictDoNothing({ target: collections.slug })
+  )
+  return { id, slug, title }
+}
+
+/** For albums that are older than the slugs. */
+export async function addMissingSlugs(db: Db) {
+  const albums = await db
+    .select({ id: collections.id, title: collections.title })
+    .from(collections)
+    .where(isNull(collections.slug))
+    .orderBy(asc(collections.position))
+  for (const { id, title } of albums) {
+    await claimSlug(title, (slug) =>
+      db
+        .update(collections)
+        .set({ slug })
+        .where(
+          and(
+            eq(collections.id, id),
+            sql`not exists (select 1 from collections as other where other.slug = ${slug})`
+          )
+        )
+    )
+  }
+  return albums.length
 }
 
 export async function updateAlbum(
@@ -136,6 +210,23 @@ export async function setOrder(db: Db, collectionId: string, photoIds: string[])
       and collection_photos.photo_id = arranged.photo_id`)
 }
 
+/** Puts the albums in this order. Albums the caller did not know about follow at the end. */
+export async function setAlbumOrder(db: Db, ids: string[]) {
+  await db.run(sql`
+    update collections set position = arranged.position
+    from (
+      select album.id,
+        row_number() over (order by wanted.place is null, wanted.place, album.position) as position
+      from collections as album
+      left join (
+        select value as id, min(key) as place
+        from json_each(${JSON.stringify(ids)}) group by value
+      ) as wanted on wanted.id = album.id
+      where album.kind = 'album'
+    ) as arranged
+    where collections.id = arranged.id`)
+}
+
 /** Returns the ids of photos that no collection uses any more. Their files can go. */
 export async function removePhotos(db: Db, collectionId: string, photoIds: string[]) {
   const [unused] = await db.batch([
@@ -161,19 +252,23 @@ export async function removePhotos(db: Db, collectionId: string, photoIds: strin
   return unused.map((row) => row.id)
 }
 
+const albumsIn = (ids: string[]) =>
+  sql`(select id from collections where kind = 'album' and id in ${listed(ids)})`
+
+const onlyIn = (albums: SQL) =>
+  and(
+    sql`${photos.id} in (select photo_id from collection_photos where collection_id in ${albums})`,
+    sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id not in ${albums})`
+  )
+
+/** How many photos `deleteAlbums` would delete for good. */
+export const countLostPhotos = (db: Db, ids: string[]) => db.$count(photos, onlyIn(albumsIn(ids)))
+
 /** Returns the ids of photos that no collection uses any more. Their files can go. */
 export async function deleteAlbums(db: Db, ids: string[]) {
-  const albums = sql`(select id from collections where kind = 'album' and id in ${listed(ids)})`
+  const albums = albumsIn(ids)
   const [unused] = await db.batch([
-    db
-      .delete(photos)
-      .where(
-        and(
-          sql`${photos.id} in (select photo_id from collection_photos where collection_id in ${albums})`,
-          sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id not in ${albums})`
-        )
-      )
-      .returning({ id: photos.id }),
+    db.delete(photos).where(onlyIn(albums)).returning({ id: photos.id }),
     db.delete(collections).where(inArray(collections.id, albums)),
   ])
   return unused.map((row) => row.id)
@@ -230,6 +325,25 @@ export async function listFavourites(
     .limit(limit)
 }
 
+/**
+ * Photos from the albums that are not in the gallery, different ones each time. `include` is one that
+ * must be there, because a link points to it.
+ */
+export async function listRandom(
+  db: Db,
+  visitorId = NO_VISITOR,
+  { include = '', limit = 12 } = {}
+): Promise<PhotoDto[]> {
+  const inKind = (kind: CollectionKind) =>
+    sql`${photos.id} in (select photo_id from collection_photos join collections on id = collection_id where kind = ${kind})`
+  return db
+    .select(photoColumns(visitorId))
+    .from(photos)
+    .where(and(inKind('album'), not(inKind('gallery'))))
+    .orderBy(desc(sql`${photos.id} = ${include}`), sql`random()`)
+    .limit(limit)
+}
+
 export async function getPhotoInfo(db: Db, id: string): Promise<PhotoInfoDto | null> {
   const [[photo], usedIn] = await db.batch([
     db.select().from(photos).where(eq(photos.id, id)),
@@ -254,4 +368,44 @@ export async function getStats(db: Db, now = Date.now()): Promise<StatsDto> {
     listFavourites(db, NO_VISITOR, 5),
   ])
   return { ...totals, top }
+}
+
+/** The latest liked photos, and which of those likes this admin has not seen yet. */
+export async function getLikeNews(db: Db, email: string, limit = 30): Promise<LikeNewsDto> {
+  const seenAt = sql`coalesce((select seen_at from admin_reads where email = ${email.toLowerCase()}), 0)`
+  const lastLikedAt = sql<number>`(select max(created_at) from likes where photo_id = photos.id)`
+  const newLikes = sql<number>`(select count(*) from likes where photo_id = photos.id and created_at > ${seenAt})`
+  const place = sql<string>`(
+    select json_object('kind', kind, 'slug', coalesce(slug, id))
+    from collections join collection_photos on collection_id = id
+    where photo_id = photos.id
+    order by kind = 'album' desc, kind = 'gallery' desc, collections.position limit 1)`
+  const [rows, [unread]] = await db.batch([
+    db
+      .select({ photo: photoColumns(NO_VISITOR), lastLikedAt, newLikes, place })
+      .from(photos)
+      .where(hasLikes)
+      .orderBy(desc(lastLikedAt))
+      .limit(limit),
+    db
+      .select({ photos: countDistinct(likes.photoId) })
+      .from(likes)
+      .where(sql`${likes.createdAt} > ${seenAt}`),
+  ])
+  return {
+    unread: unread?.photos ?? 0,
+    items: rows.map((row) => ({ ...row, place: JSON.parse(row.place) })),
+  }
+}
+
+/** Never moves back, and never into the future, where it would hide likes that are still to come. */
+export async function markLikesSeen(db: Db, email: string, until: number) {
+  const seenAt = Math.min(until, Date.now())
+  await db
+    .insert(adminReads)
+    .values({ email: email.toLowerCase(), seenAt })
+    .onConflictDoUpdate({
+      target: adminReads.email,
+      set: { seenAt: sql`max(${adminReads.seenAt}, excluded.seen_at)` },
+    })
 }

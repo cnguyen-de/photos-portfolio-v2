@@ -15,6 +15,13 @@
       "when": 1798315707473,
       "tag": "0001_homepage_and_gallery",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798319214540,
+      "tag": "0002_album_order_slugs_previews_reads",
+      "breakpoints": true
     }
   ]
 }

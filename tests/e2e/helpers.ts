@@ -34,6 +34,7 @@ export async function upload(
 
 interface Album {
   id: string
+  path: string
   title: string
   photoIds: string[]
 }
@@ -50,12 +51,12 @@ export const test = base.extend<{ admin: BrowserContext; album: Album }>({
     const title = `${info.title} ${info.testId}`.slice(0, 190)
     const response = await admin.request.post('/api/admin/collections', { data: { title } })
     expect(response.status()).toBe(201)
-    const { id } = (await response.json()) as { id: string }
+    const { id, slug } = (await response.json()) as { id: string; slug: string }
     const photoIds: string[] = []
     for (const color of ['#c0392b', '#27ae60', '#2980b9']) {
       photoIds.push(await upload(admin.request, id, `${color.slice(1)}.jpg`, color))
     }
-    await use({ id, title, photoIds })
+    await use({ id, path: `/albums/${slug}`, title, photoIds })
     await admin.request.post('/api/admin/collections/delete', { data: { ids: [id] } })
   },
 })

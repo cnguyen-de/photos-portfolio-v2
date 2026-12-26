@@ -6,7 +6,7 @@ const query = z.object({ name: z.string().min(1).max(300) })
 /** One image per request, sent as the raw body, so the browser can report progress per file. */
 export default defineEventHandler(async (event) => {
   const { name } = await getValidatedQuery(event, query.parse)
-  const collectionId = await requireCollection(event)
+  const collectionId = await requireAlbum(event)
   const bytes = await readRawBody(event, false)
   if (!bytes?.length) throw createError({ statusCode: 400, statusMessage: 'Empty upload' })
   if (bytes.length > MAX_UPLOAD_BYTES) {

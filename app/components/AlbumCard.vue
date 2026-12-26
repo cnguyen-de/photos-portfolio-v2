@@ -2,19 +2,25 @@
 import type { AlbumSummaryDto } from '#shared/types/api'
 
 defineProps<{ album: AlbumSummaryDto }>()
+const cover = useTemplateRef<{ $el: HTMLElement }>('cover')
 </script>
 
 <template>
-  <NuxtLink :to="`/albums/${album.id}`" class="group block">
+  <NuxtLink
+    :to="`/albums/${album.slug}`"
+    class="group block"
+    draggable="false"
+    @click="nameForMorph(cover?.$el)"
+  >
     <div class="bg-soft aspect-4/3 overflow-hidden">
-      <img
+      <BlurImage
         v-if="album.coverId"
+        ref="cover"
+        :data-cover="album.coverId"
+        :preview="album.coverPreview"
         :src="mediaUrl(album.coverId, 'md')"
         alt=""
-        loading="lazy"
-        decoding="async"
         class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-        @contextmenu.prevent
       />
     </div>
     <h3 class="mt-4 text-xl break-words">

@@ -7,8 +7,6 @@ useSeoMeta({ title: () => t('nav.album') })
 
 const { data, error, refresh } = await useFetch<AlbumSummaryDto[]>('/api/albums')
 const { isAdmin, tools } = useAdminTools()
-const { run } = useAdminAction()
-const { toast } = useToast()
 
 const search = ref('')
 const plain = (text: string) =>
@@ -20,6 +18,12 @@ const visible = computed(() =>
 const albums = computed(() =>
   visible.value.filter((album) => plain(album.title).includes(plain(search.value.trim())))
 )
+
+const moveTo = useAlbumOrder(data, refresh)
+const place = (id: string) => data.value?.findIndex((album) => album.id === id) ?? -1
+// with only some albums on screen, "earlier" and "later" would have no clear meaning
+const sortable = computed(() => tools.value && !search.value && albums.value.length > 1)
+const { tile, tileClass } = useDragOrder((id, onto) => moveTo(id, place(onto)))
 
 const selected = ref<string[]>([])
 const menu = ref<AlbumSummaryDto | null>(null)
@@ -34,13 +38,8 @@ function toggle(id: string) {
     : [...selected.value, id]
 }
 
-async function remove(ids: string[]) {
+async function onDeleted() {
   deleting.value = null
-  const ok = await run(() =>
-    $fetch('/api/admin/collections/delete', { method: 'POST', body: { ids } })
-  )
-  if (!ok) return
-  toast(t('album.albumDeleted', ids.length))
   selected.value = []
   await refresh()
 }
@@ -64,11 +63,23 @@ const actions = computed<Action[]>(() =>
 const menuActions = computed<Action[]>(() => {
   const album = menu.value
   if (!album) return []
+  const at = place(album.id)
+  const moves: Action[] = []
+  if (sortable.value && at > 0) {
+    moves.push(
+      { label: t('admin.showFirst'), icon: 'star', run: () => moveTo(album.id, 0) },
+      { label: t('admin.earlier'), icon: 'left', run: () => moveTo(album.id, at - 1) }
+    )
+  }
+  if (sortable.value && at < (data.value?.length ?? 0) - 1) {
+    moves.push({ label: t('admin.later'), icon: 'right', run: () => moveTo(album.id, at + 1) })
+  }
   return [
+    ...moves,
     {
       label: t('admin.details'),
       icon: 'edit',
-      run: () => navigateTo({ path: `/albums/${album.id}`, query: { edit: '1' } }),
+      run: () => navigateTo({ path: `/albums/${album.slug}`, query: { edit: '1' } }),
     },
     {
       label: t('admin.deleteAlbum'),
@@ -107,7 +118,10 @@ const menuActions = computed<Action[]>(() => {
     <p v-else-if="!albums.length && !tools" class="py-16 text-center text-lg">
       {{ $t('album.none') }}
     </p>
-    <ul v-else class="album-grid">
+    <p v-if="sortable" class="text-muted mb-4 text-base pointer-coarse:hidden">
+      {{ $t('admin.dragAlbumsHint') }}
+    </p>
+    <ul v-if="!error && (albums.length || (tools && !search))" class="album-grid">
       <li v-if="tools && !search">
         <button
           type="button"
@@ -122,7 +136,11 @@ const menuActions = computed<Action[]>(() => {
         v-for="album of albums"
         :key="album.id"
         class="relative"
-        :class="{ 'outline-ink outline-6 outline-offset-6': selected.includes(album.id) }"
+        :class="[
+          { 'outline-ink outline-6 outline-offset-6': selected.includes(album.id) },
+          tileClass(album.id),
+        ]"
+        v-bind="sortable ? tile(album.id) : {}"
       >
         <AlbumCard :album="album" />
         <template v-if="tools">
@@ -150,15 +168,15 @@ const menuActions = computed<Action[]>(() => {
     <template v-if="isAdmin">
       <LazyAdminDock :actions="actions" :selected="selected.length" @clear="selected = []" />
       <ActionSheet v-if="menu" :title="menu.title" :actions="menuActions" @close="menu = null" />
-      <ConfirmDialog
+      <DeleteAlbumsDialog
         v-if="deleting"
-        :message="$t('album.confirmDeleteAlbums', deleting.length)"
-        @confirm="remove(deleting)"
+        :ids="deleting"
+        @deleted="onDeleted"
         @close="deleting = null"
       />
       <AlbumDialog
         v-if="dialog === 'create'"
-        @saved="(album) => navigateTo(`/albums/${album.id}`)"
+        @saved="(slug) => navigateTo(`/albums/${slug}`)"
         @close="dialog = null"
       />
       <StatsDialog v-if="dialog === 'stats'" @close="dialog = null" />

@@ -5,16 +5,13 @@ defineProps<{ photo: PhotoDto; sizes: string; alt: string }>()
 </script>
 
 <template>
-  <img
+  <BlurImage
+    :preview="photo.preview"
     :src="mediaUrl(photo.id, 'md')"
     :srcset="mediaSrcset(photo)"
     :sizes="sizes"
     :alt="alt"
     :width="photo.width"
     :height="photo.height"
-    loading="lazy"
-    decoding="async"
-    class="bg-soft"
-    @contextmenu.prevent
   />
 </template>

@@ -6,7 +6,7 @@ test('a visitor likes a photo without an account and it is remembered', async ({
   browser,
   album,
 }) => {
-  await page.goto(`/albums/${album.id}`)
+  await page.goto(album.path)
   expect((await context.cookies()).some((cookie) => cookie.name === 'visitor')).toBe(false)
   const like = page.getByRole('button', { name: 'Like this photo' }).first()
   await expect(like).toHaveText('0')
@@ -20,7 +20,7 @@ test('a visitor likes a photo without an account and it is remembered', async ({
   await expect(liked).toHaveText('1')
 
   const other = await (await browser.newContext()).newPage()
-  await other.goto(`/albums/${album.id}`)
+  await other.goto(album.path)
   const otherLike = other.getByRole('button', { name: 'Like this photo' })
   await expect(otherLike).toHaveCount(3)
   await expect(otherLike.first()).toHaveText('1')
@@ -38,7 +38,7 @@ test('a visitor likes a photo without an account and it is remembered', async ({
 })
 
 test('a failed like is undone and explained', async ({ page, album }) => {
-  await page.goto(`/albums/${album.id}`)
+  await page.goto(album.path)
   await page.route('**/like', (route) => route.fulfill({ status: 500 }))
   await page.getByRole('button', { name: 'Like this photo' }).first().click()
   await expect(page.getByText('Your like could not be saved.')).toBeVisible()
@@ -60,16 +60,16 @@ test('the viewer likes, navigates, shares its URL and closes', async ({ page, al
   await viewer.getByRole('img', { name: 'Photo 2' }).click({ position: { x: 5, y: 100 } })
   await expect(viewer).toHaveAccessibleName('Photo 1')
   await page.keyboard.press('ArrowRight')
-  await expect(page).toHaveURL(`/albums/${album.id}?photo=${album.photoIds[1]}`)
+  await expect(page).toHaveURL(`${album.path}?photo=${album.photoIds[1]}`)
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
-  await expect(page).toHaveURL(`/albums/${album.id}`)
+  await expect(page).toHaveURL(album.path)
   await page.goBack()
   await expect(page).toHaveURL('/albums')
 })
 
 test('a shared photo link opens the viewer', async ({ page, album }) => {
-  await page.goto(`/albums/${album.id}?photo=${album.photoIds[2]}`)
+  await page.goto(`${album.path}?photo=${album.photoIds[2]}`)
   const viewer = page.getByRole('dialog')
   await expect(viewer).toHaveAccessibleName('Photo 3')
   const photo = viewer.getByRole('img', { name: 'Photo 3' })
@@ -77,11 +77,11 @@ test('a shared photo link opens the viewer', async ({ page, album }) => {
     .poll(() => photo.evaluate((element: HTMLImageElement) => element.naturalWidth))
     .toBeGreaterThan(0)
   await viewer.getByRole('button', { name: 'Close' }).click()
-  await expect(page).toHaveURL(`/albums/${album.id}`)
+  await expect(page).toHaveURL(album.path)
 })
 
 test('two quick likes on a first visit both belong to the visitor', async ({ page, album }) => {
-  await page.goto(`/albums/${album.id}`)
+  await page.goto(album.path)
   await page.route('**/like', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 200))
     await route.continue()
@@ -93,4 +93,54 @@ test('two quick likes on a first visit both belong to the visitor', async ({ pag
   await page.waitForLoadState('networkidle')
   await page.reload()
   await expect(page.getByRole('button', { name: 'Remove your like' })).toHaveCount(2)
+})
+
+test('a link with the old id leads to the readable address', async ({ page, album }) => {
+  await page.goto(`/albums/${album.id}?photo=${album.photoIds[0]}`)
+  await expect(page).toHaveURL(`${album.path}?photo=${album.photoIds[0]}`)
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Photo 1')
+})
+
+test('a blurred preview fills the place of a photo until it has loaded', async ({
+  page,
+  album,
+}) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/media/**', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(album.path)
+  const photo = page.locator('figure img').first()
+  await expect(photo).toHaveCSS('background-image', /^url\("data:image\/svg/)
+  release()
+  await expect(photo).toHaveCSS('background-image', 'none')
+})
+
+test('the gallery shows random photos and links their album', async ({ page, album }) => {
+  // a link to a photo that is not in the gallery makes sure that it is among the random ones
+  await page.goto(`/gallery?photo=${album.photoIds[1]}`)
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.getByRole('link', { name: album.title })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+
+  const photos = page.locator('section figure')
+  const shown = () =>
+    photos.locator('img').evaluateAll((all) => all.map((img) => img.getAttribute('data-photo')))
+  const before = await shown()
+  expect(before).toContain(album.photoIds[1])
+  await photos
+    .filter({ has: page.locator(`[data-photo="${album.photoIds[1]}"]`) })
+    .getByRole('link', { name: album.title })
+    .click()
+  await expect(page).toHaveURL(album.path)
+  await page.goBack()
+  await expect(page).toHaveURL('/gallery')
+  await expect.poll(shown).toEqual(before)
+
+  const other = page.waitForResponse('**/api/random')
+  await page.getByRole('button', { name: 'Show other photos' }).click()
+  expect((await other).status()).toBe(200)
 })

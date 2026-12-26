@@ -1,6 +1,11 @@
 <script setup lang="ts">
 const { isAdmin } = useAdminTools()
 useSiteHead()
+
+useNuxtApp().hook('page:view-transition:start', (transition) => {
+  void transition.finished.finally(() => nameForMorph(null))
+})
+const fade = 'startViewTransition' in document ? false : { name: 'fade', mode: 'out-in' as const }
 </script>
 
 <template>
@@ -13,7 +18,7 @@ useSiteHead()
     </a>
     <AppNavbar />
     <main id="content" tabindex="-1" class="grow pt-3 outline-none sm:pt-6">
-      <NuxtPage />
+      <NuxtPage :transition="fade" />
     </main>
     <AppFooter />
     <LazyUploadTray v-if="isAdmin" />

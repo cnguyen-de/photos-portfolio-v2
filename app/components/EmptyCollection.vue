@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ text: string; add?: () => void }>()
+defineProps<{ text: string; add?: () => void; addLabel?: string }>()
 </script>
 
 <template>
@@ -7,7 +7,7 @@ defineProps<{ text: string; add?: () => void }>()
     <p class="text-lg">{{ text }}</p>
     <button v-if="add" type="button" class="btn btn-primary mt-6 text-base" @click="add">
       <AppIcon name="plus" />
-      {{ $t('admin.empty') }}
+      {{ addLabel ?? $t('admin.empty') }}
     </button>
   </div>
 </template>

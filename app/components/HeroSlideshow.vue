@@ -113,7 +113,6 @@ onBeforeUnmount(() => {
           alt=""
           loading="eager"
           fetchpriority="high"
-          draggable="false"
           class="absolute inset-0 h-full w-full object-cover select-none"
           :class="{ 'animate-[paint_0.9s_cubic-bezier(0.5,0,0.3,1)_both]': covered }"
         />

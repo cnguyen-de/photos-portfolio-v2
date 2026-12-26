@@ -1,7 +1,9 @@
+export type UploadFailure = 'format' | 'tooLarge' | 'offline' | 'other'
+
 type UploadState =
   | { status: 'queued' }
   | { status: 'uploading'; progress: number }
-  | { status: 'failed' }
+  | { status: 'failed'; reason: UploadFailure }
 
 export interface Upload {
   id: number
@@ -12,14 +14,20 @@ export interface Upload {
 
 const PARALLEL = 2
 
+/** What the server would refuse anyway. Some systems give HEIC files no type, so it decides then. */
+function refuse(file: File): UploadFailure | undefined {
+  if (file.type && !UPLOAD_TYPES.includes(file.type)) return 'format'
+  if (file.size > MAX_UPLOAD_BYTES) return 'tooLarge'
+}
+
+const REASONS: Record<number, UploadFailure> = { 0: 'offline', 413: 'tooLarge', 415: 'format' }
+
 const uploads = ref<Upload[]>([])
 const finished = ref<Record<string, number>>({})
 let nextId = 0
 let guarded = false
 
 export function useUploads() {
-  const { toast } = useToast()
-  const { t } = useI18n()
   const { fail } = useAdminAction()
 
   if (!guarded) {
@@ -48,9 +56,8 @@ export function useUploads() {
         dismiss(upload.id)
         finished.value[upload.collectionId] = (finished.value[upload.collectionId] ?? 0) + 1
       } else {
-        upload.state = { status: 'failed' }
+        upload.state = { status: 'failed', reason: REASONS[xhr.status] ?? 'other' }
         if (xhr.status === 401) fail(401)
-        else toast(t('album.uploadFailed', { name: upload.file.name }))
       }
       pump()
     }
@@ -69,11 +76,9 @@ export function useUploads() {
 
   function add(collectionId: string, files: Iterable<File>) {
     for (const file of files) {
-      if (file.size > MAX_UPLOAD_BYTES) {
-        toast(t('album.tooLarge', { name: file.name, limit: MAX_UPLOAD_BYTES / 1_000_000 }))
-        continue
-      }
-      uploads.value.push({ id: ++nextId, collectionId, file, state: { status: 'queued' } })
+      const reason = refuse(file)
+      const state: UploadState = reason ? { status: 'failed', reason } : { status: 'queued' }
+      uploads.value.push({ id: ++nextId, collectionId, file, state })
     }
     pump()
   }

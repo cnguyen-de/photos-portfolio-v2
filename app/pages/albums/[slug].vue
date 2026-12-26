@@ -2,13 +2,26 @@
 import type { AlbumSummaryDto, CollectionDto } from '#shared/types/api'
 import type { Action } from '~/utils/action'
 
+// Old links hold the id of the album. They lead to its readable address.
+definePageMeta({
+  middleware: async (to) => {
+    const id = String(to.params.slug)
+    if (!/^(album\d{13}|[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12})$/.test(id)) return
+    const albums = await $fetch<AlbumSummaryDto[]>('/api/albums').catch(() => [])
+    const slug = albums.find((album) => album.id === id)?.slug
+    if (slug && slug !== id) {
+      return navigateTo({ path: `/albums/${slug}`, query: to.query }, { replace: true })
+    }
+  },
+})
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const id = String(route.params.id)
+const slug = String(route.params.slug)
 const { data, error, refresh } = await useFetch<CollectionDto>(
-  `/api/collections/${encodeURIComponent(id)}`,
+  `/api/collections/${encodeURIComponent(slug)}`,
   { deep: true }
 )
 
@@ -20,14 +33,13 @@ useSeoMeta({ title: () => data.value?.title ?? t('nav.album') })
 
 const { data: albums } = await useFetch<AlbumSummaryDto[]>('/api/albums')
 const next = computed(() => {
-  const list = (albums.value ?? []).filter((album) => album.photoCount > 0 && album.id !== id)
   const all = albums.value ?? []
-  const after = all.slice(all.findIndex((album) => album.id === id) + 1)
+  const list = all.filter((album) => album.photoCount > 0 && album.id !== data.value?.id)
+  const after = all.slice(all.findIndex((album) => album.id === data.value?.id) + 1)
   return list.find((album) => after.includes(album)) ?? list[0]
 })
 
 const { isAdmin, tools } = useAdminTools()
-const { run } = useAdminAction()
 const { toast } = useToast()
 const editor = useCollectionEditor(data)
 const editing = ref(false)
@@ -52,16 +64,6 @@ onMounted(() => {
 async function onSaved() {
   editing.value = false
   if (await editor.reload()) toast(t('admin.saved'))
-}
-
-async function deleteAlbum() {
-  deleting.value = false
-  const ok = await run(() =>
-    $fetch('/api/admin/collections/delete', { method: 'POST', body: { ids: [id] } })
-  )
-  if (!ok) return
-  toast(t('album.albumDeleted', 1))
-  await navigateTo('/albums')
 }
 </script>
 
@@ -99,7 +101,7 @@ async function deleteAlbum() {
         <PhotoLightbox :photos="data.photos" editable />
       </template>
     </div>
-    <NuxtLink v-if="next" :to="`/albums/${next.id}`" class="group mt-16 block">
+    <NuxtLink v-if="next" :to="`/albums/${next.slug}`" class="group mt-16 block">
       <div class="page mb-6">
         <p class="text-muted text-lg">{{ $t('album.next') }}</p>
         <h2 class="mt-1 text-3xl break-words sm:text-4xl">
@@ -109,23 +111,22 @@ async function deleteAlbum() {
         </h2>
       </div>
       <div class="brush-photo h-[clamp(11rem,24vw,20rem)]">
-        <img
+        <BlurImage
           v-if="next.coverId"
+          :preview="next.coverPreview"
           :src="mediaUrl(next.coverId, 'lg')"
           alt=""
-          loading="lazy"
           class="h-full w-full object-cover"
-          @contextmenu.prevent
         />
       </div>
     </NuxtLink>
     <template v-if="isAdmin && data">
       <LazyCollectionTools :actions="adminActions" />
       <AlbumDialog v-if="editing" :album="data" @saved="onSaved" @close="editing = false" />
-      <ConfirmDialog
+      <DeleteAlbumsDialog
         v-if="deleting"
-        :message="$t('album.confirmDeleteAlbums', 1)"
-        @confirm="deleteAlbum"
+        :ids="[data.id]"
+        @deleted="navigateTo('/albums')"
         @close="deleting = false"
       />
     </template>

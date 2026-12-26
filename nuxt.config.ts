@@ -25,13 +25,19 @@ export default defineNuxtConfig({
       title: 'Bich Bui Photos',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#ffffff' },
         { name: 'description', content: 'Photos by Bich Bui' },
       ],
       link: [{ rel: 'icon', href: '/favicon.ico' }],
+      // Before the first paint, or a dark page would flash white. useTheme.ts takes over from here.
+      script: [
+        {
+          innerHTML:
+            "document.documentElement.dataset.theme=(/\\btheme=(dark|light)/.exec(document.cookie)||[])[1]||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')",
+        },
+      ],
     },
-    pageTransition: { name: 'fade', mode: 'out-in' },
   },
+  experimental: { viewTransition: true },
   runtimeConfig: {
     adminEmails: '',
     oauth: {

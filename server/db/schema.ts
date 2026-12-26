@@ -7,6 +7,8 @@ export const photos = sqliteTable(
     name: text('name').notNull(),
     width: integer('width').notNull(),
     height: integer('height').notNull(),
+    /** A tiny WebP in base64, shown blurred until the photo has loaded. */
+    preview: text('preview'),
     /** v1 Firebase Storage object path. Lets the importer skip photos it already has. */
     legacyPath: text('legacy_path'),
     createdAt: integer('created_at').notNull(),
@@ -15,13 +17,21 @@ export const photos = sqliteTable(
 )
 
 /** The homepage, the gallery and every album are all ordered lists of photos. */
-export const collections = sqliteTable('collections', {
-  id: text('id').primaryKey(),
-  kind: text('kind', { enum: ['homepage', 'gallery', 'album'] }).notNull(),
-  title: text('title').notNull(),
-  description: text('description').notNull().default(''),
-  createdAt: integer('created_at').notNull(),
-})
+export const collections = sqliteTable(
+  'collections',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind', { enum: ['homepage', 'gallery', 'album'] }).notNull(),
+    /** The readable part of the address. It stays when the title changes, so links keep working. */
+    slug: text('slug'),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    /** Place in the list of albums. */
+    position: integer('position').notNull().default(0),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('collections_slug').on(t.slug)]
+)
 
 export const collectionPhotos = sqliteTable(
   'collection_photos',
@@ -51,3 +61,9 @@ export const likes = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.photoId, t.visitorId] })]
 )
+
+/** Up to when each admin has seen the new likes. */
+export const adminReads = sqliteTable('admin_reads', {
+  email: text('email').primaryKey(),
+  seenAt: integer('seen_at').notNull(),
+})

@@ -5,10 +5,28 @@
   --color-paper: #ffffff;
   --color-soft: #f0f0ee;
   --color-ink: #141414;
+  --color-ink-soft: #3d3d3b;
+  /* stays dark in both themes, for what surrounds photos and white text */
+  --color-night: #141414;
   --color-muted: #565654;
   --color-line: #8a8a87;
   --color-bloom: #c2185b;
   --color-bloom-dark: #951046;
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #1b1b1a;
+  --color-soft: #2c2c2a;
+  --color-ink: #f3f3f0;
+  --color-ink-soft: #d0d0cb;
+  --color-night: #0b0b0b;
+  --color-muted: #b4b4af;
+  --color-line: #85857f;
+  --color-bloom: #ff7fae;
+  --color-bloom-dark: #ffa6c7;
 }
 
 html {
@@ -52,30 +70,30 @@ html {
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border px-4 py-1.5 text-center font-semibold transition-colors disabled:opacity-50;
   }
   .btn-primary {
-    @apply border-ink bg-ink text-white hover:border-[#3d3d3b] hover:bg-[#3d3d3b];
+    @apply border-ink bg-ink text-paper hover:border-ink-soft hover:bg-ink-soft;
   }
   .btn-secondary {
-    @apply border-ink text-ink hover:bg-soft bg-white;
+    @apply border-ink text-ink hover:bg-soft bg-paper;
   }
   .btn-danger {
-    @apply border-bloom bg-bloom hover:border-bloom-dark hover:bg-bloom-dark text-white;
+    @apply border-bloom bg-bloom hover:border-bloom-dark hover:bg-bloom-dark text-paper;
   }
   .btn-icon {
-    @apply text-ink hover:bg-soft flex h-10 w-10 items-center justify-center rounded-md bg-white transition-colors;
+    @apply text-ink hover:bg-soft flex h-10 w-10 items-center justify-center bg-paper rounded-md transition-colors;
   }
   .link {
     @apply inline-flex min-h-10 items-center gap-1.5 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2;
   }
   .field {
-    @apply border-line w-full rounded-md border bg-white px-3 py-2;
+    @apply border-line w-full bg-paper rounded-md border px-3 py-2;
   }
 }
 
-/* A black stroke behind white text, painted from left to right when it appears. */
+/* A stroke of ink behind paper-coloured text, painted from left to right when it appears. */
 @utility brush {
   position: relative;
   isolation: isolate;
-  color: #fff;
+  color: var(--color-paper);
   &::before {
     content: '';
     position: absolute;
@@ -162,6 +180,18 @@ html {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* A photo that grows from its thumbnail, or shrinks back. Both ends can be cropped differently. */
+::view-transition-group(photo) {
+  animation-duration: 0.35s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+::view-transition-old(photo),
+::view-transition-new(photo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 @media (prefers-reduced-motion: reduce) {

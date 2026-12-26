@@ -5,6 +5,7 @@ const props = defineProps<{
   photos: PhotoDto[]
   photoId: string
   onManage?: (id: string) => void
+  linkAlbums?: boolean
 }>()
 const emit = defineEmits<{ change: [id: string]; close: [] }>()
 
@@ -63,7 +64,7 @@ async function share() {
 
 function trapFocus(event: KeyboardEvent) {
   const items = [
-    ...(dialog.value?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? []),
+    ...(dialog.value?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []),
   ].filter((item) => item.checkVisibility())
   const at = items.indexOf(document.activeElement as HTMLElement)
   const edge = event.shiftKey ? 0 : items.length - 1
@@ -124,7 +125,7 @@ const arrow =
     role="dialog"
     aria-modal="true"
     :aria-label="$t('photo.alt', { n: index + 1 })"
-    class="bg-ink fixed inset-0 z-40 flex flex-col [&_:focus-visible]:outline-white"
+    class="bg-night fixed inset-0 z-40 flex flex-col [&_:focus-visible]:outline-white"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
   >
@@ -156,7 +157,7 @@ const arrow =
       <button
         ref="closeButton"
         type="button"
-        class="btn border-white bg-white text-ink hover:bg-soft max-sm:px-3"
+        class="btn text-night border-white bg-white hover:bg-white/85 max-sm:px-3"
         @click="emit('close')"
       >
         <AppIcon name="close" class="max-sm:hidden" />
@@ -173,7 +174,7 @@ const arrow =
           :photo="photo"
           :sizes="`min(100vw, ${ratio * 100}vh)`"
           :alt="$t('photo.alt', { n: index + 1 })"
-          class="h-auto cursor-pointer select-none"
+          class="h-auto cursor-pointer select-none [view-transition-name:photo]"
           :style="{ width: fit }"
           loading="eager"
           @click="onImageClick"
@@ -200,6 +201,11 @@ const arrow =
         <AppIcon name="right" class="h-7! w-7!" />
       </button>
     </div>
+    <AlbumLinks
+      v-if="linkAlbums && photo.albums.length"
+      :albums="photo.albums"
+      class="shrink-0 justify-center px-4 text-white"
+    />
     <div
       v-if="photos.length > 1"
       ref="strip"

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-const props = defineProps<{ album?: { id: string; title: string; description: string } }>()
-const emit = defineEmits<{
-  close: []
-  saved: [album: { id: string; title: string; description: string }]
+import type { CollectionDto } from '#shared/types/api'
+
+const props = defineProps<{
+  album?: Pick<CollectionDto, 'id' | 'slug' | 'title' | 'description'>
 }>()
+const emit = defineEmits<{ close: []; saved: [slug: string] }>()
 
 const { run } = useAdminAction()
 const title = ref(props.album?.title ?? '')
@@ -17,16 +18,14 @@ async function save() {
   failed.value = false
   const body = { title: title.value.trim(), description: description.value.trim() }
   failed.value = !(await run(async () => {
-    let id = props.album?.id
-    if (id) await $fetch(`/api/admin/collections/${id}`, { method: 'PATCH', body })
-    else {
-      const created = await $fetch<{ id: string }>('/api/admin/collections', {
-        method: 'POST',
-        body,
-      })
-      id = created.id
+    let slug = props.album?.slug
+    if (props.album) {
+      await $fetch(`/api/admin/collections/${props.album.id}`, { method: 'PATCH', body })
+    } else {
+      const url = '/api/admin/collections'
+      slug = (await $fetch<{ slug: string }>(url, { method: 'POST', body })).slug
     }
-    emit('saved', { id, ...body })
+    emit('saved', slug!)
   }))
   busy.value = false
 }

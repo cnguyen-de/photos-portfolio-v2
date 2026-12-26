@@ -1,9 +1,6 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { CollectionDto } from '#shared/types/api'
 
-// The server cannot read HEIC. Naming the formats makes iPhones convert their photos to JPEG.
-const ACCEPTED = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/tiff'
-
 export type CollectionEditor = ReturnType<typeof createEditor>
 const editorKey: InjectionKey<CollectionEditor> = Symbol('collection editor')
 
@@ -74,9 +71,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
   }
 
   function moveTo(photoId: string, index: number) {
-    const order = ids.value.filter((item) => item !== photoId)
-    order.splice(index, 0, photoId)
-    return setOrder(order)
+    return setOrder(moveItem(ids.value, photoId, index))
   }
 
   async function toFront(photoIds: string[]) {
@@ -97,7 +92,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     const input = document.createElement('input')
     input.type = 'file'
     input.multiple = true
-    input.accept = ACCEPTED
+    input.accept = UPLOAD_TYPES.join()
     input.onchange = () => add(id.value, input.files ?? [])
     input.click()
   }

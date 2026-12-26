@@ -11,7 +11,7 @@ const { toasts } = useToast()
       <p
         v-for="item of toasts"
         :key="item.id"
-        class="bg-ink rounded-2xl px-6 py-4 text-base font-semibold text-white shadow-xl"
+        class="bg-ink text-paper rounded-2xl px-6 py-4 text-base font-semibold shadow-xl"
       >
         {{ item.text }}
       </p>

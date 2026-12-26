@@ -6,16 +6,22 @@
  *   node scripts/import-v1.ts <folder with image files>            # this machine
  *   node scripts/import-v1.ts <folder with image files> --remote   # the real site
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { getPlatformProxy, unstable_readConfig } from 'wrangler'
 import { z } from 'zod'
-import { collections, photos } from '../server/db/schema.ts'
-import { addPhotos, getCollection, setOrder } from '../server/utils/catalog.ts'
+import { photos } from '../server/db/schema.ts'
+import {
+  addPhotos,
+  createAlbum,
+  getCollection,
+  findKind,
+  setOrder,
+} from '../server/utils/catalog.ts'
 import { type Bindings, openDb } from '../server/utils/db.ts'
 import { InvalidImageError, removePhotoFiles, storePhotoFiles } from '../server/utils/storage.ts'
 import { MAX_UPLOAD_BYTES } from '../shared/utils/media.ts'
+import { openPlatform } from './platform.ts'
 
 const FIRESTORE =
   'https://firestore.googleapis.com/v1/projects/photos-portfolio-300318/databases/(default)/documents'
@@ -185,12 +191,9 @@ export async function importCollections(
   await Promise.all(Array.from({ length: parallel }, work))
 
   for (const { id: collectionId, album, photos: entries } of legacy) {
-    if (album) {
+    if (album && !(await findKind(db, collectionId))) {
       const createdAt = Number(collectionId.replace(/\D/g, '')) || Date.now()
-      await db
-        .insert(collections)
-        .values({ id: collectionId, kind: 'album', ...album, createdAt })
-        .onConflictDoNothing()
+      await createAlbum(db, album.title, album.description, { id: collectionId, createdAt })
     }
     const imported = [
       ...new Set(entries.map((photo) => idOf.get(photo.path)).filter((id) => id !== undefined)),
@@ -204,24 +207,6 @@ export async function importCollections(
   return report
 }
 
-/** The same storage as in wrangler.jsonc, but the real one instead of the copy on this machine. */
-async function writeRemoteConfig() {
-  const { name, compatibility_date, d1_databases, r2_buckets } = unstable_readConfig({
-    config: 'wrangler.jsonc',
-  })
-  const remote = <T extends object>(items: T[]) => items.map((item) => ({ ...item, remote: true }))
-  const config = {
-    name,
-    compatibility_date,
-    d1_databases: remote(d1_databases),
-    r2_buckets: remote(r2_buckets),
-    images: { binding: 'IMAGES', remote: true },
-  }
-  await mkdir('.wrangler', { recursive: true })
-  await writeFile('.wrangler/import-v1.json', JSON.stringify(config))
-  return '.wrangler/import-v1.json'
-}
-
 if (import.meta.main) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -229,13 +214,11 @@ if (import.meta.main) {
   })
   const [folder] = positionals
   if (!folder) throw new Error('Usage: node scripts/import-v1.ts <folder> [--remote]')
-  const configPath = values.remote ? await writeRemoteConfig() : 'wrangler.jsonc'
-  const { env, dispose } = await getPlatformProxy<Bindings>({ configPath })
+  const { env, dispose, parallel } = await openPlatform(values.remote)
   try {
     const legacy = await fetchLegacyCollections()
     const load = (photo: LegacyPhoto) => loadLegacyPhoto(folder, photo)
-    // The storage on this machine hangs when several photos arrive at once.
-    const { imported, missing } = await importCollections(env, legacy, load, values.remote ? 6 : 1)
+    const { imported, missing } = await importCollections(env, legacy, load, parallel)
     for (const { path, reason } of missing) console.log(`${reason}: ${path}`)
     console.log(`${imported} new photos, ${missing.length} without a usable image file`)
   } finally {

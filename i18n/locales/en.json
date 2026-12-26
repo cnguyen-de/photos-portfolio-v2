@@ -6,7 +6,8 @@
     "about": "About",
     "language": "Language",
     "main": "Main navigation",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "dark": "Dark mode"
   },
   "user": {
     "notLoggedIn": "You're not logged in",
@@ -48,11 +49,10 @@
     "albumDeleteAction": "Delete selected albums",
     "photoDeleteAction": "Remove selected photos",
     "newAlbum": "New album",
-    "confirmDeleteAlbums": "Delete {n} album? Photos that are not used anywhere else are deleted for good. | Delete {n} albums? Photos that are not used anywhere else are deleted for good.",
+    "confirmDeleteAlbums": "Delete {n} album? | Delete {n} albums?",
+    "lostPhotos": "No photos are lost, because all of them are also used elsewhere. | {n} photo is only used here and will be deleted for good. | {n} photos are only used here and will be deleted for good.",
     "confirmDeletePhotos": "Remove {n} photo from here? If it is not used anywhere else, it is deleted for good. | Remove {n} photos from here? Those not used anywhere else are deleted for good.",
     "select": "Select {name}",
-    "uploadFailed": "{name} could not be uploaded.",
-    "tooLarge": "{name} is larger than {limit} MB.",
     "retry": "Try again",
     "dismiss": "Dismiss",
     "clearSelection": "Clear selection",
@@ -100,11 +100,13 @@
     "editSlideshow": "Edit slideshow",
     "done": "Done",
     "dropHere": "Drop photos here to add them to {name}",
+    "dropInAlbum": "New photos are added in an album. Please open one first.",
     "uploading": "{n} photo is being uploaded | {n} photos are being uploaded",
     "failed": "Some photos could not be uploaded",
     "titleLabel": "Title",
     "textLabel": "Text",
     "dragHint": "Drag photos to change their order.",
+    "dragAlbumsHint": "Drag albums to change their order.",
     "empty": "Add the first photos",
     "saved": "Saved"
   },
@@ -120,5 +122,22 @@
     "favourites": "Visitors' favourites",
     "albums": "New albums",
     "allAlbums": "See all albums"
+  },
+  "upload": {
+    "format": "{name} is damaged or not a supported photo. JPEG, PNG, WebP, AVIF, GIF and HEIC work.",
+    "tooLarge": "{name} is larger than {limit} MB.",
+    "offline": "{name} could not be sent. Please check your internet connection.",
+    "other": "{name} could not be uploaded."
+  },
+  "likes": {
+    "title": "New likes",
+    "open": "Show new likes",
+    "openNew": "Show new likes: {n}",
+    "new": "{n} new like | {n} new likes",
+    "total": "{n} like | {n} likes"
+  },
+  "gallery": {
+    "random": "Random photos from the albums",
+    "shuffle": "Show other photos"
   }
 }

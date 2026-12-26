@@ -82,7 +82,7 @@ onMounted(() =>
           :aria-label="
             $t('album.select', { name: photo.name || $t('photo.alt', { n: index + 1 }) })
           "
-          class="relative aspect-square cursor-pointer rounded-md border-4 bg-white"
+          class="relative aspect-square cursor-pointer bg-paper rounded-md border-4"
           :class="selected.includes(photo.id) ? 'border-ink' : 'border-transparent'"
           @click="toggle(photo.id)"
         >

@@ -4,7 +4,7 @@ const { isAdmin } = useAdminTools()
 
 <template>
   <footer
-    class="bg-ink before:bg-ink relative mt-20 text-white before:absolute before:-top-6 before:right-[-4%] before:left-[-4%] before:h-14 before:[mask:var(--stroke)_center/100%_100%_no-repeat] [&_:focus-visible]:outline-white"
+    class="bg-night before:bg-night relative mt-20 text-white before:absolute before:-top-6 before:right-[-4%] before:left-[-4%] before:h-14 before:[mask:var(--stroke)_center/100%_100%_no-repeat] [&_:focus-visible]:outline-white"
     :class="{ 'pb-20': isAdmin }"
   >
     <div class="page relative flex flex-wrap items-center gap-x-10 gap-y-4 pt-8 pb-6">

@@ -15,6 +15,10 @@ test('visitors get no editing tools and cannot use the admin API', async ({ page
     request.get('/api/admin/photos/x'),
     request.get('/api/admin/photos/x/original'),
     request.get('/api/admin/stats'),
+    request.get('/api/admin/likes'),
+    request.post('/api/admin/likes/seen', { data: { until: 1 } }),
+    request.post('/api/admin/collections/order', { data: { ids: ['x'] } }),
+    request.post('/api/admin/collections/delete-impact', { data: { ids: ['x'] } }),
     request.post('/API/admin/collections', { data: { title: 'x' } }),
   ]
   for (const response of await Promise.all(calls)) {

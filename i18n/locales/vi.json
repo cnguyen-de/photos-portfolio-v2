@@ -6,7 +6,8 @@
     "about": "Giới thiệu",
     "language": "Ngôn ngữ",
     "main": "Điều hướng chính",
-    "skip": "Chuyển đến nội dung"
+    "skip": "Chuyển đến nội dung",
+    "dark": "Giao diện tối"
   },
   "user": {
     "notLoggedIn": "Bạn chưa đăng nhập bằng tài khoản nào",
@@ -48,11 +49,10 @@
     "albumDeleteAction": "Xóa tập ảnh được chọn",
     "photoDeleteAction": "Xóa ảnh được chọn",
     "newAlbum": "Tập ảnh mới",
-    "confirmDeleteAlbums": "Xóa {n} tập ảnh? Ảnh không được dùng ở nơi khác sẽ bị xóa vĩnh viễn. | Xóa {n} tập ảnh? Ảnh không được dùng ở nơi khác sẽ bị xóa vĩnh viễn.",
+    "confirmDeleteAlbums": "Xóa {n} tập ảnh? | Xóa {n} tập ảnh?",
+    "lostPhotos": "Không mất ảnh nào, vì tất cả đều được dùng ở nơi khác. | {n} ảnh chỉ được dùng ở đây và sẽ bị xóa vĩnh viễn. | {n} ảnh chỉ được dùng ở đây và sẽ bị xóa vĩnh viễn.",
     "confirmDeletePhotos": "Xóa {n} ảnh khỏi đây? Ảnh không được dùng ở nơi khác sẽ bị xóa vĩnh viễn. | Xóa {n} ảnh khỏi đây? Ảnh không được dùng ở nơi khác sẽ bị xóa vĩnh viễn.",
     "select": "Chọn {name}",
-    "uploadFailed": "Không thể tải lên {name}.",
-    "tooLarge": "{name} lớn hơn {limit} MB.",
     "retry": "Thử lại",
     "dismiss": "Đóng",
     "clearSelection": "Bỏ chọn",
@@ -100,11 +100,13 @@
     "editSlideshow": "Sửa trình chiếu",
     "done": "Xong",
     "dropHere": "Thả ảnh vào đây để thêm vào {name}",
+    "dropInAlbum": "Ảnh mới được thêm trong tập ảnh. Vui lòng mở một tập ảnh trước.",
     "uploading": "Đang tải lên {n} ảnh | Đang tải lên {n} ảnh",
     "failed": "Một số ảnh không tải lên được",
     "titleLabel": "Tên",
     "textLabel": "Mô tả",
     "dragHint": "Kéo ảnh để đổi thứ tự.",
+    "dragAlbumsHint": "Kéo tập ảnh để đổi thứ tự.",
     "empty": "Thêm những ảnh đầu tiên",
     "saved": "Đã lưu"
   },
@@ -120,5 +122,22 @@
     "favourites": "Ảnh được yêu thích",
     "albums": "Tập ảnh mới",
     "allAlbums": "Xem tất cả tập ảnh"
+  },
+  "upload": {
+    "format": "{name} bị hỏng hoặc không phải định dạng ảnh được hỗ trợ. Có thể dùng JPEG, PNG, WebP, AVIF, GIF và HEIC.",
+    "tooLarge": "{name} lớn hơn {limit} MB.",
+    "offline": "Không gửi được {name}. Vui lòng kiểm tra kết nối internet.",
+    "other": "Không thể tải lên {name}."
+  },
+  "likes": {
+    "title": "Lượt thích mới",
+    "open": "Xem lượt thích mới",
+    "openNew": "Xem lượt thích mới: {n}",
+    "new": "{n} lượt thích mới | {n} lượt thích mới",
+    "total": "{n} lượt thích | {n} lượt thích"
+  },
+  "gallery": {
+    "random": "Ảnh ngẫu nhiên từ các tập ảnh",
+    "shuffle": "Xem ảnh khác"
   }
 }

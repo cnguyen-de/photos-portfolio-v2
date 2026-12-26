@@ -24,7 +24,7 @@ const first = computed(() => props.actions[0])
       v-else
       role="toolbar"
       :aria-label="$t('admin.tools')"
-      class="bg-ink pointer-events-auto flex max-w-full items-center gap-1 rounded-xl p-1.5 text-white shadow-2xl [&_:focus-visible]:outline-offset-[-5px] [&_:focus-visible]:outline-white"
+      class="bg-night pointer-events-auto flex max-w-full items-center gap-1 rounded-xl p-1.5 text-white shadow-2xl ring-1 ring-white/20 [&_:focus-visible]:outline-offset-[-5px] [&_:focus-visible]:outline-white"
     >
       <button
         v-if="selected"
@@ -45,10 +45,10 @@ const first = computed(() => props.actions[0])
         :class="[
           i ? 'hidden min-[1100px]:flex' : 'flex',
           action.danger && selected
-            ? 'bg-bloom hover:bg-bloom-dark'
+            ? 'bg-bloom text-paper hover:bg-bloom-dark'
             : i
               ? 'hover:bg-white/15'
-              : 'text-ink hover:bg-soft bg-white',
+              : 'text-night bg-white hover:bg-white/85',
         ]"
         @click="action.run?.()"
       >

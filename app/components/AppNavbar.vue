@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const route = useRoute()
 const { loggedIn, user } = useUserSession()
+const { tools } = useAdminTools()
 
 // The About page exists, but stays out of the menu until it has a text.
 const links = [
@@ -14,9 +15,15 @@ const isCurrent = (path: string) => route.path === path || route.path.startsWith
 
 <template>
   <header class="bg-paper z-30 [@media(min-height:600px)]:sticky [@media(min-height:600px)]:top-0">
-    <div class="page flex flex-wrap items-center gap-x-6 py-2">
+    <div class="page flex flex-wrap items-center gap-x-3 py-2 sm:gap-x-6">
       <NuxtLink to="/" class="mr-auto py-1" :aria-label="$t('nav.homepage')">
-        <img src="/logo.png" alt="" width="427" height="127" class="h-10 w-auto brightness-0" />
+        <img
+          src="/logo.png"
+          alt=""
+          width="427"
+          height="127"
+          class="h-8 w-auto brightness-0 sm:h-10 dark:brightness-100"
+        />
       </NuxtLink>
       <nav
         :aria-label="$t('nav.main')"
@@ -40,7 +47,11 @@ const isCurrent = (path: string) => route.path === path || route.path.startsWith
           </span>
         </NuxtLink>
       </nav>
-      <LanguageSwitcher />
+      <div class="flex">
+        <LazyLikeBell v-if="tools" />
+        <ThemeSwitch />
+        <LanguageSwitcher />
+      </div>
       <NuxtLink v-if="loggedIn && user" to="/login" class="btn btn-secondary max-sm:hidden">
         <img
           v-if="user.picture"

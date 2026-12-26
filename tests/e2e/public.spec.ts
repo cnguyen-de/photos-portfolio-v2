@@ -77,6 +77,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   test('every page is one tap away', async ({ page }) => {
     await page.goto('/gallery')
+    expect((await page.locator('header').boundingBox())!.height).toBeLessThan(110)
     const nav = page.getByRole('navigation', { name: 'Main navigation' })
     for (const name of ['Home', 'Gallery', 'Albums']) {
       await expect(nav.getByRole('link', { name })).toBeInViewport({ ratio: 1 })
@@ -84,4 +85,26 @@ test.describe('on a phone', () => {
     await nav.getByRole('link', { name: 'Albums' }).tap()
     await expect(page).toHaveURL('/albums')
   })
+})
+
+test('the look follows the device until the visitor chooses', async ({ page }) => {
+  const look = page.locator('html')
+  const toggle = page.getByRole('button', { name: 'Dark mode' })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/gallery')
+  await expect(look).toHaveAttribute('data-theme', 'dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(look).toHaveAttribute('data-theme', 'light')
+
+  await toggle.click()
+  await expect(look).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(look).toHaveAttribute('data-theme', 'dark')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+  // back to what the device has, so the device decides again
+  await toggle.click()
+  await expect(look).toHaveAttribute('data-theme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(look).toHaveAttribute('data-theme', 'dark')
 })

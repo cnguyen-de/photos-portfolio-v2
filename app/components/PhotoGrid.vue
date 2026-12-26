@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { PhotoDto } from '#shared/types/api'
 
-const props = defineProps<{ photos: PhotoDto[]; editable?: boolean }>()
+const props = defineProps<{
+  photos: PhotoDto[]
+  editable?: boolean
+  /** Names and links the albums of each photo below it. */
+  linkAlbums?: boolean
+}>()
 
 const open = useOpenPhoto()
 const { tools } = useAdminTools()
@@ -10,25 +15,15 @@ const editor = computed(() => (props.editable && tools.value ? injected : null))
 
 const ratio = (photo: PhotoDto) => Number((photo.width / photo.height).toFixed(4))
 
-const dragged = ref<string | null>(null)
-const target = ref<string | null>(null)
+const { tile, tileClass } = useDragOrder((id, onto) =>
+  editor.value?.moveTo(id, editor.value.ids.value.indexOf(onto))
+)
 
-function onDragStart(event: DragEvent, id: string) {
-  event.dataTransfer?.setData('text/plain', id)
-  dragged.value = id
-}
-
-function onDrop(id: string) {
-  if (dragged.value && dragged.value !== id) {
-    editor.value?.moveTo(dragged.value, editor.value.ids.value.indexOf(id))
-  }
-  endDrag()
-}
-
-function endDrag() {
-  dragged.value = null
-  target.value = null
-}
+// the cover of the album card that led here grows into this photo
+onMounted(() => {
+  const cover = morphingCover()
+  if (cover && props.photos.some((photo) => photo.id === cover)) nameForMorph(thumbnailOf(cover))
+})
 </script>
 
 <template>
@@ -42,34 +37,23 @@ function endDrag() {
       :key="photo.id"
       class="relative min-w-0"
       :style="{ flex: `${ratio(photo)} 1 calc(${ratio(photo)} * var(--row))` }"
-      :class="{
-        'outline-ink z-10 outline-6': editor?.selected.value.includes(photo.id),
-        'outline-bloom z-10 outline-6 outline-dashed': target === photo.id && dragged !== photo.id,
-        'opacity-40': dragged === photo.id,
-      }"
-      :draggable="editor ? true : undefined"
-      @dragstart="onDragStart($event, photo.id)"
-      @dragover="
-        (event) => {
-          if (!dragged) return
-          event.preventDefault()
-          target = photo.id
-        }
-      "
-      @drop.prevent="onDrop(photo.id)"
-      @dragend="endDrag"
+      :class="[
+        { 'outline-ink z-10 outline-6': editor?.selected.value.includes(photo.id) },
+        tileClass(photo.id),
+      ]"
+      v-bind="editor ? tile(photo.id) : {}"
     >
       <button
         type="button"
         class="block w-full overflow-hidden"
         :aria-label="$t('photo.open', { n: i + 1 })"
-        @click="open(photo.id)"
+        @click="open(photo.id, thumbnailOf(photo.id))"
       >
         <PhotoImage
           :photo="photo"
+          :data-photo="photo.id"
           :sizes="`(min-width: 640px) max(${Math.round(ratio(photo) * 24)}vw, 300px), 100vw`"
           alt=""
-          draggable="false"
           class="h-auto w-full transition-[filter] duration-300 hover:brightness-110"
         />
       </button>
@@ -92,7 +76,13 @@ function endDrag() {
           <AppIcon name="more" />
         </button>
       </template>
-      <LikeButton :photo="photo" on-photo class="absolute right-2 bottom-2" />
+      <LikeButton
+        :photo="photo"
+        on-photo
+        class="absolute right-2"
+        :class="linkAlbums ? 'bottom-12' : 'bottom-2'"
+      />
+      <figcaption v-if="linkAlbums"><AlbumLinks :albums="photo.albums" /></figcaption>
     </figure>
     <!-- keeps the photos of an unfinished last row at their normal height -->
     <i class="grow-[999]" aria-hidden="true" />

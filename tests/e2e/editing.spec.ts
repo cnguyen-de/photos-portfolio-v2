@@ -26,6 +26,7 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   await page.getByRole('textbox', { name: 'Text' }).fill('Line one\nLine two')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page).toHaveURL(/\/albums\/ho-tay-\d+$/)
   await expect(page.getByText('Line two')).toBeVisible()
   const url = page.url()
 
@@ -44,9 +45,10 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   const tile = (name: string) => page.getByRole('button', { name: `Select ${name}` })
   await expect(tile('Hà Nội.jpg')).toBeVisible()
   await expect(tile('blue.jpg')).toBeVisible()
-  await expect(page.getByText('broken.jpg could not be uploaded.').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByText('broken.jpg is damaged or not a supported photo.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByText('broken.jpg')).toHaveCount(0)
 
   await tile('blue.jpg').click()
   await dock(page).getByRole('button', { name: 'Remove selected photos' }).click()
@@ -69,6 +71,7 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   await page.getByRole('button', { name: `Select ${title}` }).focus()
   await page.keyboard.press('Enter')
   await dock(page).getByRole('button', { name: 'Delete selected albums' }).click()
+  await expect(page.getByText('1 photo is only used here')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('1 album deleted')).toBeVisible()
   await page.goto(url)
@@ -77,7 +80,7 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
 
 test('photos are reordered by dragging and from their menu', async ({ admin, album }) => {
   const page = await admin.newPage()
-  await page.goto(`/albums/${album.id}`)
+  await page.goto(album.path)
   const [a, b, c] = await names(page)
   const photo = (name: string) =>
     page.locator('figure').filter({ has: page.getByRole('button', { name: `Select ${name}` }) })
@@ -105,7 +108,7 @@ test('photos are reordered by dragging and from their menu', async ({ admin, alb
 
 test('quick moves are saved in the order they were made', async ({ admin, album }) => {
   const page = await admin.newPage()
-  await page.goto(`/albums/${album.id}`)
+  await page.goto(album.path)
   const [a, b, c] = await names(page)
   let first = true
   await page.route('**/order', async (route) => {
@@ -125,7 +128,7 @@ test('quick moves are saved in the order they were made', async ({ admin, album 
 
 test('the photo menu works on top of the viewer', async ({ admin, album }) => {
   const page = await admin.newPage()
-  await page.goto(`/albums/${album.id}?photo=${album.photoIds[0]}`)
+  await page.goto(`${album.path}?photo=${album.photoIds[0]}`)
   await photoAction(page, 'c0392b.jpg', 'Add to …')
   await page
     .getByRole('dialog', { name: 'Add to …' })
@@ -144,14 +147,14 @@ test('the photo menu works on top of the viewer', async ({ admin, album }) => {
     .getByRole('dialog', { name: /everywhere/ })
     .getByRole('button', { name: 'Delete' })
     .click()
-  await expect(page).toHaveURL(`/albums/${album.id}`)
+  await expect(page).toHaveURL(album.path)
   await expect(page.getByRole('button', { name: /^Open photo/ })).toHaveCount(2)
   expect((await admin.request.get(`/media/${album.photoIds[0]}/sm`)).status()).toBe(404)
 })
 
 test('the owner can hide the tools and see what visitors see', async ({ admin, album }) => {
   const page = await admin.newPage()
-  await page.goto(`/albums/${album.id}`)
+  await page.goto(album.path)
   await dock(page).getByRole('button', { name: 'Statistics' }).click()
   await expect(page.getByRole('dialog').getByText('Likes in the last 7 days')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -210,4 +213,97 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
     await admin.request.post(`/api/admin/collections/${target}/remove`, { data: { ids: kept } })
   }
   expect((await admin.request.get(`/media/${kept[0]}/sm`)).status()).toBe(404)
+})
+
+test('albums are reordered by dragging and from their menu', async ({ admin }) => {
+  const page = await admin.newPage()
+  const stamp = crypto.randomUUID().slice(0, 8)
+  const titles = ['One', 'Two', 'Three'].map((title) => `${title} ${stamp}`)
+  const ids: string[] = []
+  for (const title of titles) {
+    const response = await admin.request.post('/api/admin/collections', { data: { title } })
+    ids.push(((await response.json()) as { id: string }).id)
+  }
+  const [one, two, three] = titles as [string, string, string]
+  await page.goto('/albums')
+  const tile = (title: string) =>
+    page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title }) })
+  // other tests add and delete albums at the same time
+  const order = async () => (await names(page)).filter((name) => titles.includes(name))
+  await expect.poll(order).toEqual([one, two, three])
+
+  let saved = page.waitForResponse('**/collections/order')
+  // dragTo() scrolls before the drag has begun, and then picks up whatever is under the mouse
+  await tile(three).hover()
+  await page.mouse.down()
+  const start = (await tile(three).boundingBox())!
+  await page.mouse.move(start.x + start.width / 2 + 15, start.y + start.height / 2, { steps: 4 })
+  await tile(one).hover()
+  await tile(one).hover()
+  await page.mouse.up()
+  await saved
+  await expect.poll(order).toEqual([three, one, two])
+  saved = page.waitForResponse('**/collections/order')
+  await photoAction(page, two, 'Move earlier')
+  await saved
+  await page.reload()
+  await expect.poll(order).toEqual([three, two, one])
+  await admin.request.post('/api/admin/collections/delete', { data: { ids } })
+})
+
+test('the admin sees new likes and opens the photo', async ({ admin, album, browser }) => {
+  const visitor = await (await browser.newContext()).newPage()
+  await visitor.request.put(`/api/photos/${album.photoIds[1]}/like`)
+  const page = await admin.newPage()
+  await page.goto('/about')
+  const seen = page.waitForResponse('**/likes/seen')
+  await page.getByRole('button', { name: /^Show new likes: \d+$/ }).click()
+  await seen
+  const list = page.getByRole('dialog', { name: 'New likes' })
+  const entry = list.getByRole('link').filter({ hasText: '27ae60.jpg' })
+  await expect(entry.first()).toContainText('1 new like')
+  await page.locator(`a[href="${album.path}?photo=${album.photoIds[1]}"]`).click()
+  await expect(page).toHaveURL(`${album.path}?photo=${album.photoIds[1]}`)
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Photo 2')
+  await visitor.context().close()
+})
+
+test('each upload problem is explained', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  const add = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
+    const choosing = page.waitForEvent('filechooser')
+    await dock(page).getByRole('button', { name: 'Add photos' }).click()
+    await (await choosing).setFiles(file)
+  }
+  const jpeg = { mimeType: 'image/jpeg', buffer: await image('#8e44ad') }
+  await add({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') })
+  await expect(page.getByText('notes.pdf is damaged or not a supported photo.')).toBeVisible()
+  await add({ name: 'huge.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(20_000_001) })
+  await expect(page.getByText('huge.jpg is larger than 20 MB.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+
+  await page.route('**/upload?*', (route) => route.abort())
+  await add({ name: 'offline.jpg', ...jpeg })
+  await expect(page.getByText('offline.jpg could not be sent.')).toBeVisible()
+  await page.unroute('**/upload?*')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('button', { name: 'Select offline.jpg' })).toBeVisible()
+})
+
+test('new photos can only be added in an album', async ({ admin }) => {
+  const page = await admin.newPage()
+  await page.goto('/gallery')
+  await expect(dock(page).getByRole('button', { name: 'Choose existing photos' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add photos' })).toHaveCount(0)
+  await page.goto('/')
+  await dock(page).getByRole('button', { name: 'Edit slideshow' }).click()
+  await expect(page.getByRole('button', { name: 'Add photos' })).toHaveCount(0)
+  for (const target of ['homepage', 'gallery']) {
+    const response = await admin.request.post(
+      `/api/admin/collections/${target}/upload?name=a.jpg`,
+      { headers: { 'content-type': 'application/octet-stream' }, data: await image('#8e44ad') }
+    )
+    expect(response.status(), target).toBe(404)
+  }
 })

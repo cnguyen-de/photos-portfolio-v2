@@ -15,12 +15,12 @@ for (const [name, viewport] of Object.entries(zoomed)) {
     await page.setViewportSize(viewport)
     for (const lang of ['de', 'vi', 'en']) {
       await admin.addCookies([{ name: 'language', value: lang, url: 'http://localhost' }])
-      for (const path of ['/', '/albums', `/albums/${album.id}`, '/about', '/login', '/gallery']) {
+      for (const path of ['/', '/albums', album.path, '/about', '/login', '/gallery']) {
         await page.goto(path)
         await expectUsable(page, `${lang} ${path}`)
       }
     }
-    await page.goto(`/albums/${album.id}`)
+    await page.goto(album.path)
     const sheet = page.getByRole('dialog')
     await page.getByRole('button', { name: 'Actions for 2980b9.jpg' }).click()
     await expect(sheet.getByRole('button', { name: 'Delete everywhere' })).toBeVisible()
@@ -28,7 +28,7 @@ for (const [name, viewport] of Object.entries(zoomed)) {
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Select 2980b9.jpg' }).click()
     await expectUsable(page, 'selection')
-    await page.goto(`/albums/${album.id}?photo=${album.photoIds[1]}`)
+    await page.goto(`${album.path}?photo=${album.photoIds[1]}`)
     await expectUsable(page, 'viewer')
     const viewer = page.getByRole('dialog')
     for (const button of await viewer.getByRole('button').all()) {
@@ -54,26 +54,32 @@ test('the menu fits on one row on a small laptop', async ({ admin }) => {
   }
 })
 
-test('pages pass the automated accessibility checks', async ({ admin, album }) => {
-  const page = await admin.newPage()
-  for (const path of [
-    '/',
-    '/albums',
-    `/albums/${album.id}`,
-    `/albums/${album.id}?photo=${album.photoIds[0]}`,
-    '/about',
-    '/login',
-    '/privacy-policy',
-    '/gallery',
-  ]) {
-    await page.goto(path)
-    await page.waitForLoadState('networkidle')
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    const found = violations.flatMap((item) =>
-      item.nodes.map((node) => `${item.id}: ${node.html.slice(0, 140)}`)
-    )
-    expect(found, path).toEqual([])
-  }
-})
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`pages pass the automated accessibility checks in ${colorScheme}`, async ({
+    admin,
+    album,
+  }) => {
+    const page = await admin.newPage()
+    await page.emulateMedia({ colorScheme })
+    for (const path of [
+      '/',
+      '/albums',
+      album.path,
+      `${album.path}?photo=${album.photoIds[0]}`,
+      '/about',
+      '/login',
+      '/privacy-policy',
+      '/gallery',
+    ]) {
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      const found = violations.flatMap((item) =>
+        item.nodes.map((node) => `${item.id}: ${node.html.slice(0, 140)}`)
+      )
+      expect(found, path).toEqual([])
+    }
+  })
+}

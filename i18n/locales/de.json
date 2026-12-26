@@ -6,7 +6,8 @@
     "about": "Über mich",
     "language": "Sprache",
     "main": "Hauptnavigation",
-    "skip": "Zum Inhalt springen"
+    "skip": "Zum Inhalt springen",
+    "dark": "Dunkles Design"
   },
   "user": {
     "notLoggedIn": "Sie sind noch nicht eingeloggt",
@@ -48,11 +49,10 @@
     "albumDeleteAction": "Ausgewählte Alben löschen",
     "photoDeleteAction": "Ausgewählte Fotos entfernen",
     "newAlbum": "Neues Album",
-    "confirmDeleteAlbums": "{n} Album löschen? Fotos, die sonst nirgends verwendet werden, werden endgültig gelöscht. | {n} Alben löschen? Fotos, die sonst nirgends verwendet werden, werden endgültig gelöscht.",
+    "confirmDeleteAlbums": "{n} Album löschen? | {n} Alben löschen?",
+    "lostPhotos": "Es gehen keine Fotos verloren, denn alle werden auch woanders verwendet. | {n} Foto wird nur hier verwendet und wird endgültig gelöscht. | {n} Fotos werden nur hier verwendet und werden endgültig gelöscht.",
     "confirmDeletePhotos": "{n} Foto hier entfernen? Wird es sonst nirgends verwendet, wird es endgültig gelöscht. | {n} Fotos hier entfernen? Fotos, die sonst nirgends verwendet werden, werden endgültig gelöscht.",
     "select": "{name} auswählen",
-    "uploadFailed": "{name} konnte nicht hochgeladen werden.",
-    "tooLarge": "{name} ist größer als {limit} MB.",
     "retry": "Erneut versuchen",
     "dismiss": "Schließen",
     "clearSelection": "Auswahl aufheben",
@@ -100,11 +100,13 @@
     "editSlideshow": "Diashow bearbeiten",
     "done": "Fertig",
     "dropHere": "Fotos hier ablegen, um sie zu {name} hinzuzufügen",
+    "dropInAlbum": "Neue Fotos werden in einem Album hinzugefügt. Bitte öffnen Sie zuerst eines.",
     "uploading": "{n} Foto wird hochgeladen | {n} Fotos werden hochgeladen",
     "failed": "Einige Fotos konnten nicht hochgeladen werden",
     "titleLabel": "Titel",
     "textLabel": "Text",
     "dragHint": "Ziehen Sie Fotos, um die Reihenfolge zu ändern.",
+    "dragAlbumsHint": "Ziehen Sie Alben, um die Reihenfolge zu ändern.",
     "empty": "Erste Fotos hinzufügen",
     "saved": "Gespeichert"
   },
@@ -120,5 +122,22 @@
     "favourites": "Lieblingsfotos der Besucher",
     "albums": "Neue Alben",
     "allAlbums": "Alle Alben ansehen"
+  },
+  "upload": {
+    "format": "{name} ist beschädigt oder kein unterstütztes Foto. Möglich sind JPEG, PNG, WebP, AVIF, GIF und HEIC.",
+    "tooLarge": "{name} ist größer als {limit} MB.",
+    "offline": "{name} konnte nicht gesendet werden. Bitte prüfen Sie Ihre Internetverbindung.",
+    "other": "{name} konnte nicht hochgeladen werden."
+  },
+  "likes": {
+    "title": "Neue Likes",
+    "open": "Neue Likes anzeigen",
+    "openNew": "Neue Likes anzeigen: {n}",
+    "new": "{n} neuer Like | {n} neue Likes",
+    "total": "{n} Like | {n} Likes"
+  },
+  "gallery": {
+    "random": "Zufällige Fotos aus den Alben",
+    "shuffle": "Andere Fotos zeigen"
   }
 }
