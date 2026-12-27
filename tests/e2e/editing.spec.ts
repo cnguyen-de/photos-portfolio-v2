@@ -300,6 +300,13 @@ test('the owner can hide the tools and see what visitors see', async ({ admin, a
   await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(0)
   await page.getByRole('button', { name: 'Back to editing' }).click()
   await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(3)
+
+  // the links of the owner's page turn the tools back on
+  await dockMenu(page, 'View as a visitor')
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Edit slideshow' }).click()
+  await expect(page.getByRole('heading', { name: 'Edit slideshow' })).toBeVisible()
+  await expect(dock(page)).toBeVisible()
 })
 
 test('album photos can be put on the homepage and in the gallery', async ({ admin, album }) => {
