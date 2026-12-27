@@ -197,7 +197,7 @@ test('a section is shared with its own link', async ({ admin, album, page: visit
   await visitor.getByRole('button', { name: 'Share Winter' }).click()
   await expect(visitor.getByText('Link copied')).toBeVisible()
   const link = await visitor.evaluate(() => navigator.clipboard.readText())
-  expect(link).toBe(new URL(`${album.path}#section-${sections[1]}`, visitor.url()).href)
+  expect(link).toBe(new URL(`${album.path}#winter`, visitor.url()).href)
 
   const top = async () => Math.round((await section(visitor, 'Winter').boundingBox())!.y)
   const atTop = async () => {
@@ -221,9 +221,14 @@ test('a section is shared with its own link', async ({ admin, album, page: visit
   await expect(visitor).toHaveURL(link)
   expect(await top()).toBe(before)
 
-  // an old link with the id of the album works too
-  await visitor.goto('about:blank')
-  await visitor.goto(`/albums/${album.id}#section-${sections[1]}`)
-  await expect(visitor).toHaveURL(link)
-  await atTop()
+  // links with the id of the album or of the section work too
+  for (const [old, now] of [
+    [`/albums/${album.id}#winter`, link],
+    [`${album.path}#section-${sections[1]}`, `${album.path}#section-${sections[1]}`],
+  ] as const) {
+    await visitor.goto('about:blank')
+    await visitor.goto(old)
+    await expect(visitor).toHaveURL(now)
+    await atTop()
+  }
 })

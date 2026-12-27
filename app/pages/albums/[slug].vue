@@ -49,10 +49,12 @@ const editor = useCollectionEditor(data)
 const loose = computed(() => data.value?.photos.filter((photo) => !photo.sectionId) ?? [])
 const sections = computed(() => {
   const { sections: all = [], photos = [] } = data.value ?? {}
+  const anchors = sectionAnchors(all)
   return all
     .map((section) => {
       const own = photos.filter((photo) => photo.sectionId === section.id)
-      return { section, photos: own, start: own[0] ? photos.indexOf(own[0]) : 0 }
+      const start = own[0] ? photos.indexOf(own[0]) : 0
+      return { section, photos: own, start, anchor: anchors.get(section.id)! }
     })
     .filter((item) => tools.value || item.photos.length)
 })

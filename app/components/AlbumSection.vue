@@ -7,6 +7,8 @@ const props = defineProps<{
   photos: PhotoDto[]
   /** How many photos of the album come before this section. */
   start: number
+  /** What leads to this section when it follows a # in the address. */
+  anchor: string
   /** The address of the album. */
   link: string
 }>()
@@ -19,9 +21,6 @@ const open = ref<'menu' | 'edit' | 'delete' | null>(null)
 
 const sections = computed(() => editor.collection.value?.sections ?? [])
 const index = computed(() => sections.value.findIndex(({ id }) => id === props.section.id))
-
-// stays the same when the section gets another title
-const anchor = computed(() => `section-${props.section.id}`)
 
 const actions = computed<Action[]>(() => {
   const { id } = props.section
@@ -59,8 +58,8 @@ function onDelete() {
 
 <template>
   <section
-    :id="anchor"
-    :aria-labelledby="`title-${section.id}`"
+    :id="`section-${section.id}`"
+    :aria-labelledby="anchor"
     class="mt-14 scroll-mt-4"
     :class="{
       'outline-bloom rounded-sm outline-3 outline-offset-8 outline-dashed':
@@ -68,8 +67,8 @@ function onDelete() {
     }"
     v-bind="tools ? editor.drag.area(section.id) : {}"
   >
-    <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <h2 :id="`title-${section.id}`" class="brush-line min-w-0 text-2xl break-words sm:text-3xl">
+    <div class="mb-4 flex items-center gap-2">
+      <h2 :id="anchor" class="brush-line min-w-0 scroll-mt-4 text-2xl break-words sm:text-3xl">
         {{ section.title }}
       </h2>
       <MoreButton
@@ -81,12 +80,12 @@ function onDelete() {
       <button
         v-if="photos.length"
         type="button"
-        class="btn btn-secondary text-base"
+        class="btn-icon shrink-0"
         :aria-label="$t('album.shareSection', { name: section.title })"
+        :title="$t('photo.share')"
         @click="share(`${link}#${anchor}`)"
       >
         <AppIcon name="share" />
-        {{ $t('photo.share') }}
       </button>
     </div>
     <p
