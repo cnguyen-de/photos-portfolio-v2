@@ -350,6 +350,26 @@ test('nothing hidden by the search can be deleted', async ({ admin, album }) => 
   await deleteAlbums(admin.request, ids)
 })
 
+test('moves that still wait to be saved survive leaving the album', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  await expect.poll(() => names(page)).toEqual(['c0392b.jpg', '27ae60.jpg', '2980b9.jpg'])
+  const done: number[] = []
+  await page.route('**/order', async (route) => {
+    if (!done.length) await new Promise((resolve) => setTimeout(resolve, 1000))
+    const response = await route.fetch()
+    done.push(response.status())
+    await route.fulfill({ response })
+  })
+  await photoAction(page, '2980b9.jpg', 'Show first')
+  await photoAction(page, '27ae60.jpg', 'Show first')
+  await page.getByRole('navigation').getByRole('link', { name: 'Gallery' }).click()
+  await expect(page).toHaveURL('/gallery')
+  await expect.poll(() => done).toEqual([200, 200])
+  await page.goto(album.path)
+  await expect.poll(() => names(page)).toEqual(['27ae60.jpg', '2980b9.jpg', 'c0392b.jpg'])
+})
+
 test('an upload does not undo a move in the overview', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto('/albums')

@@ -33,7 +33,9 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   watch(() => finished.value[id.value], reload)
 
-  const post = (url: string, body: Record<string, unknown>) => $fetch(url, { method: 'POST', body })
+  /** Takes the finished URL, because the collection is gone from here once its page is left. */
+  const post = (url: string, body: Record<string, unknown>) => () =>
+    $fetch(url, { method: 'POST', body })
 
   const photoOf = (photoId: string) =>
     collection.value?.photos.find((photo) => photo.id === photoId)
@@ -57,7 +59,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     )
     collection.value = { ...current, photos }
     const body = { ids: ids.value, move }
-    return save(() => post(`/api/admin/collections/${id.value}/order`, body))
+    return save(post(`/api/admin/collections/${id.value}/order`, body))
   }
 
   /** `index` counts within the section of the photo. */
@@ -94,7 +96,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     )
     const sections = order.map((item) => current.sections.find((section) => section.id === item)!)
     collection.value = { ...current, sections, photos: bySection(current.photos, sections) }
-    await save(() => post(`/api/admin/collections/${id.value}/sections/order`, { ids: order }))
+    await save(post(`/api/admin/collections/${id.value}/sections/order`, { ids: order }))
   }
 
   async function deleteSection(sectionId: string) {
@@ -134,7 +136,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   async function finishRemoval(url: string, photoIds: string[], message: string) {
     dialog.value = null
-    if (!(await enqueue(() => post(url, { ids: photoIds })))) return
+    if (!(await enqueue(post(url, { ids: photoIds })))) return
     toast(t(message, photoIds.length))
     selected.value = []
     await reload()
