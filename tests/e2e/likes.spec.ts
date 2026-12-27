@@ -68,6 +68,30 @@ test('the viewer likes, navigates, shares its URL and closes', async ({ page, al
   await expect(page).toHaveURL('/albums')
 })
 
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+  test('only swiping the photo turns the page', async ({ page, album }) => {
+    await page.goto(`${album.path}?photo=${album.photoIds[0]}`)
+    const viewer = page.getByRole('dialog')
+    const swipe = (selector: string) =>
+      viewer.locator(selector).evaluate((element) => {
+        const fire = (type: string, clientX: number) => {
+          const touch = new Touch({ identifier: 1, target: element, clientX, clientY: 300 })
+          const touches = type === 'touchstart' ? [touch] : []
+          element.dispatchEvent(
+            new TouchEvent(type, { bubbles: true, touches, changedTouches: [touch] })
+          )
+        }
+        fire('touchstart', 400)
+        fire('touchend', 200)
+      })
+    await swipe('button[aria-current=true] img')
+    await expect(viewer).toHaveAccessibleName('Photo 1')
+    await swipe('img[alt="Photo 1"]')
+    await expect(viewer).toHaveAccessibleName('Photo 2')
+  })
+})
+
 test('a shared photo link opens the viewer', async ({ page, album }) => {
   await page.goto(`${album.path}?photo=${album.photoIds[2]}`)
   const viewer = page.getByRole('dialog')

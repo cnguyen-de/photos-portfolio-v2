@@ -240,11 +240,85 @@ test('an album is edited in the overview without losing typed text', async ({ ad
   await page.mouse.click(5, 5)
   await page.keyboard.press('Escape')
   await expect(dialog.getByRole('textbox', { name: 'Text' })).toHaveValue('A long story')
+  await page.route(`**/collections/${album.id}`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+  await expect(dialog.getByRole('textbox', { name: 'Text' })).not.toBeEditable()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(page).toHaveURL('/albums')
   await page.goto(album.path)
   await expect(page.getByText('A long story')).toBeVisible()
+})
+
+test('nothing hidden by the search can be deleted', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  // the search only shows with many albums
+  const ids: string[] = []
+  for (let i = 0; i < 7; i++) {
+    const data = { title: `Search ${i} ${album.id}` }
+    const response = await admin.request.post('/api/admin/collections', { data })
+    ids.push(((await response.json()) as { id: string }).id)
+  }
+  await page.goto('/albums')
+  const search = page.getByRole('searchbox', { name: 'Search albums' })
+  await page.getByRole('button', { name: `Select ${album.title}` }).click()
+  await search.fill(`Search 3 ${album.id}`)
+  await expect(dock(page).getByRole('button', { name: 'Clear selection' })).toHaveCount(0)
+  await page.getByRole('button', { name: `Select Search 3 ${album.id}` }).click()
+  await dock(page).getByRole('button', { name: 'Delete' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete 1 album?' })
+  await expect(dialog.getByText(`Search 3 ${album.id}`)).toBeVisible()
+
+  await page.route('**/collections/delete', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  await dialog.getByRole('button', { name: 'Delete' }).click()
+  await expect(dialog.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled()
+  await expect(page.getByText('1 album deleted')).toBeVisible()
+  await expect(search).toBeVisible()
+  await admin.request.post('/api/admin/collections/delete', { data: { ids } })
+})
+
+test('an upload does not undo a move in the overview', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto('/albums')
+  const order = async () =>
+    (await names(page)).filter((name) => name === album.title || name === other)
+  const other = `Second ${album.id}`
+  const response = await admin.request.post('/api/admin/collections', { data: { title: other } })
+  const { id } = (await response.json()) as { id: string }
+  await admin.request.post('/api/admin/collections/order', { data: { ids: [album.id, id] } })
+  await page.reload()
+  await expect.poll(order).toEqual([album.title, other])
+
+  // the list that follows the upload is asked for before the move and arrives after it
+  let held = false
+  await page.route('**/api/albums', async (route) => {
+    if (held) return route.continue()
+    held = true
+    const old = await route.fetch()
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.fulfill({ response: old })
+  })
+  const bytes = [...(await image('#273c75'))]
+  const files = await page.evaluateHandle((content) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([new Uint8Array(content)], 'late.jpg', { type: 'image/jpeg' }))
+    return transfer
+  }, bytes)
+  await page.getByRole('link', { name: other }).dispatchEvent('drop', { dataTransfer: files })
+  await expect.poll(() => held).toBe(true)
+  await photoAction(page, other, 'Show first')
+  await expect.poll(async () => (await order())[0]).toBe(other)
+  await expect(page.getByRole('link', { name: other })).toContainText('1 photo')
+  expect(await order()).toEqual([other, album.title])
+  await admin.request.post('/api/admin/collections/delete', { data: { ids: [id] } })
 })
 
 test('photos are dropped onto an album in the overview', async ({ admin, album }) => {
@@ -321,6 +395,9 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
     await dialog.getByRole('button', { name: album.title }).click()
     await dialog.getByRole('button', { name: 'Select 27ae60.jpg' }).click()
     await dialog.getByRole('button', { name: 'Select 2980b9.jpg' }).click()
+    await page.mouse.click(5, 5)
+    await page.keyboard.press('Escape')
+    await expect(dialog.getByText('2 selected')).toBeVisible()
     await dialog.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Select 27ae60.jpg' })).toBeVisible()
     await dock(page).getByRole('button', { name: 'Choose from albums' }).click()
@@ -343,7 +420,9 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
   await expect(page).toHaveURL('/')
 
   await dock(page).getByRole('button', { name: 'Edit slideshow' }).click()
-  await dock(page).getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Select 27ae60.jpg' }).click()
+  await page.locator('#content').getByRole('button', { name: 'Done' }).first().click()
+  await expect(dock(page).getByRole('button', { name: 'Edit slideshow' })).toBeVisible()
   await expect(slides.getByText('1 of 2')).toBeVisible()
   await slides.getByRole('button', { name: 'Pause slideshow' }).click()
   await expect(slides.getByRole('button', { name: 'Play slideshow' })).toBeVisible()
