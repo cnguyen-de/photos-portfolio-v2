@@ -9,8 +9,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [id: string]; close: [] }>()
 
-const { t } = useI18n()
-const { toast } = useToast()
+const share = useShare()
 
 const dialog = useTemplateRef('dialog')
 const closeButton = useTemplateRef('closeButton')
@@ -47,20 +46,7 @@ function onTouchEnd(event: TouchEvent) {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1)
 }
 
-async function share() {
-  const url = window.location.href
-  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-    // rejects when the visitor closes the share sheet, which is not an error
-    await navigator.share({ url }).catch(() => {})
-    return
-  }
-  try {
-    await navigator.clipboard.writeText(url)
-    toast(t('photo.linkCopied'))
-  } catch {
-    toast(t('common.error'))
-  }
-}
+const sharePhoto = () => share(window.location.href)
 
 function trapFocus(event: KeyboardEvent) {
   const items = [
@@ -134,7 +120,10 @@ const arrow =
         :class="{ 'max-sm:hidden': onManage }"
         aria-live="polite"
       >
-        {{ $t('photo.position', { n: index + 1, total: photos.length }) }}
+        <span class="sm:hidden">{{ index + 1 }} / {{ photos.length }}</span>
+        <span class="max-sm:hidden">
+          {{ $t('photo.position', { n: index + 1, total: photos.length }) }}
+        </span>
       </p>
       <button
         v-if="onManage"
@@ -148,9 +137,10 @@ const arrow =
       <LikeButton :photo="photo" labelled />
       <button
         type="button"
-        class="flex min-h-10 items-center rounded-lg px-3 font-semibold hover:bg-white/15 sm:px-4"
-        @click="share"
+        class="flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-semibold hover:bg-white/15 sm:px-4"
+        @click="sharePhoto"
       >
+        <AppIcon name="share" />
         {{ $t('photo.share') }}
       </button>
       <button

@@ -63,6 +63,23 @@ test('the editing dock stays on one line', async ({ admin, album }) => {
   }
 })
 
+test('the buttons above a photo fit on one row on a phone', async ({ page, context, album }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const lang of ['de', 'vi', 'en']) {
+    await context.addCookies([{ name: 'language', value: lang, url: 'http://localhost' }])
+    await page.goto(`${album.path}?photo=${album.photoIds[0]}`)
+    const buttons = page.getByRole('dialog').locator('> div').first().getByRole('button')
+    await expect(buttons).toHaveCount(3)
+    const middles = await buttons.evaluateAll((all) =>
+      all.map((button) => {
+        const { top, height } = button.getBoundingClientRect()
+        return Math.round(top + height / 2)
+      })
+    )
+    expect(new Set(middles).size, `${lang}: ${middles}`).toBe(1)
+  }
+})
+
 test('the menu fits on one row on a small laptop', async ({ admin }) => {
   const page = await admin.newPage()
   await page.setViewportSize({ width: 1024, height: 768 })
