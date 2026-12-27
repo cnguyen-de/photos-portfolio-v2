@@ -102,7 +102,7 @@ const adminActions = computed<Action[]>(() =>
       <LazyCollectionTools :actions="adminActions" :overview="!arranging" />
       <AlbumDialog
         v-if="creating"
-        @saved="(slug) => navigateTo(`/albums/${slug}`)"
+        @saved="({ slug }) => navigateTo(`/albums/${slug}`)"
         @close="creating = false"
       />
     </template>

@@ -207,7 +207,7 @@ const menuActions = computed<Action[]>(() => {
       />
       <AlbumDialog
         v-if="dialog === 'create'"
-        @saved="(slug) => navigateTo(`/albums/${slug}`)"
+        @saved="({ slug }) => navigateTo(`/albums/${slug}`)"
         @close="dialog = null"
       />
       <StatsDialog v-if="dialog === 'stats'" @close="dialog = null" />

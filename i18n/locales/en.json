@@ -117,7 +117,10 @@
     "selectHint": "Click more photos to select them too. Hold Shift to select all in between.",
     "position": "Place {n} of {total}",
     "last": "Move to the end",
-    "placeBefore": "Put {n} selected photo in front of this one | Put {n} selected photos in front of this one"
+    "placeBefore": "Put {n} selected photo in front of this one | Put {n} selected photos in front of this one",
+    "alreadyThere": "Already there",
+    "look": "Have a look",
+    "selectAlbum": "Select all of this album"
   },
   "stats": {
     "photos": "Photos",

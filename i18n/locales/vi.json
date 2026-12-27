@@ -117,7 +117,10 @@
     "selectHint": "Bấm vào ảnh khác để chọn thêm. Giữ Shift để chọn cả dãy.",
     "position": "Vị trí {n} / {total}",
     "last": "Chuyển xuống cuối",
-    "placeBefore": "Đặt {n} ảnh đã chọn trước ảnh này | Đặt {n} ảnh đã chọn trước ảnh này"
+    "placeBefore": "Đặt {n} ảnh đã chọn trước ảnh này | Đặt {n} ảnh đã chọn trước ảnh này",
+    "alreadyThere": "Đã có",
+    "look": "Xem",
+    "selectAlbum": "Chọn cả tập ảnh"
   },
   "stats": {
     "photos": "Ảnh",

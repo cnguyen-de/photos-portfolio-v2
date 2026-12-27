@@ -4,7 +4,8 @@ import type { CollectionDto } from '#shared/types/api'
 const props = defineProps<{
   album?: Pick<CollectionDto, 'id' | 'slug' | 'title' | 'description'>
 }>()
-const emit = defineEmits<{ close: []; saved: [slug: string] }>()
+type Saved = Pick<CollectionDto, 'id' | 'slug' | 'title'>
+const emit = defineEmits<{ close: []; saved: [album: Saved] }>()
 
 const { run } = useAdminAction()
 const title = ref(props.album?.title ?? '')
@@ -18,14 +19,12 @@ async function save() {
   failed.value = false
   const body = { title: title.value.trim(), description: description.value.trim() }
   failed.value = !(await run(async () => {
-    let slug = props.album?.slug
     if (props.album) {
       await $fetch(`/api/admin/collections/${props.album.id}`, { method: 'PATCH', body })
+      emit('saved', { ...props.album, title: body.title })
     } else {
-      const url = '/api/admin/collections'
-      slug = (await $fetch<{ slug: string }>(url, { method: 'POST', body })).slug
+      emit('saved', await $fetch<Saved>('/api/admin/collections', { method: 'POST', body }))
     }
-    emit('saved', slug!)
   }))
   busy.value = false
 }

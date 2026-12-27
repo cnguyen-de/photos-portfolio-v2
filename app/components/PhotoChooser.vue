@@ -5,6 +5,7 @@ const props = defineProps<{ collectionId: string }>()
 const emit = defineEmits<{ close: []; added: [] }>()
 
 const { run } = useAdminAction()
+const here = injectCollectionEditor()!.ids
 const albums = ref<AlbumSummaryDto[]>()
 const photosByAlbum = ref<Record<string, PhotoDto[]>>({})
 const openId = ref<string>()
@@ -32,6 +33,20 @@ function toggle(id: string) {
   selected.value = selected.value.includes(id)
     ? selected.value.filter((item) => item !== id)
     : [...selected.value, id]
+}
+
+/** The photos of an album that can still be added. */
+const free = (albumId: string) =>
+  (photosByAlbum.value[albumId] ?? [])
+    .map((photo) => photo.id)
+    .filter((id) => !here.value.includes(id))
+const isAllSelected = (albumId: string) => free(albumId).every((id) => selected.value.includes(id))
+
+function toggleAll(albumId: string) {
+  const all = free(albumId)
+  selected.value = isAllSelected(albumId)
+    ? selected.value.filter((id) => !all.includes(id))
+    : [...new Set([...selected.value, ...all])]
 }
 
 async function add() {
@@ -62,39 +77,67 @@ onMounted(() =>
       <button
         type="button"
         :aria-expanded="openId === album.id"
-        class="w-full rounded-md p-3 text-left text-lg hover:underline"
+        class="group flex w-full items-center gap-4 rounded-md p-2 text-left text-lg"
         @click="toggleAlbum(album.id)"
       >
-        {{ album.title }}
-        <span class="ml-2 text-base text-muted"
-          >{{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}</span
-        >
+        <AlbumThumb :cover-id="album.coverId" />
+        <span class="min-w-0 grow break-words group-hover:underline">{{ album.title }}</span>
+        <span class="text-muted shrink-0 text-base">
+          {{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}
+        </span>
+        <AppIcon
+          name="right"
+          class="transition-transform"
+          :class="{ 'rotate-90': openId === album.id }"
+        />
       </button>
-      <div
-        v-if="openId === album.id"
-        class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3 p-3"
-      >
+      <div v-if="openId === album.id && photosByAlbum[album.id]" class="p-3 pt-0">
         <button
-          v-for="(photo, index) of photosByAlbum[album.id]"
-          :key="photo.id"
+          v-if="free(album.id).length > 1"
           type="button"
-          :aria-pressed="selected.includes(photo.id)"
-          :aria-label="
-            $t('album.select', { name: photo.name || $t('photo.alt', { n: index + 1 }) })
-          "
-          class="relative aspect-square cursor-pointer bg-paper rounded-md border-4"
-          :class="selected.includes(photo.id) ? 'border-bloom' : 'border-transparent'"
-          @click="toggle(photo.id)"
+          class="link mb-1"
+          :aria-pressed="isAllSelected(album.id)"
+          @click="toggleAll(album.id)"
         >
-          <img
-            :src="mediaUrl(photo.id, 'sm')"
-            alt=""
-            loading="lazy"
-            class="h-full w-full rounded object-cover transition-transform duration-100"
-            :class="{ 'scale-90': selected.includes(photo.id) }"
-          />
-          <TileCheck :checked="selected.includes(photo.id)" class="absolute top-2 left-2" />
+          {{ $t('admin.selectAlbum') }}
         </button>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
+          <button
+            v-for="(photo, index) of photosByAlbum[album.id]"
+            :key="photo.id"
+            type="button"
+            :disabled="here.includes(photo.id)"
+            :aria-pressed="selected.includes(photo.id)"
+            :aria-label="
+              $t('album.select', { name: photo.name || $t('photo.alt', { n: index + 1 }) })
+            "
+            class="bg-paper relative aspect-square rounded-md border-4"
+            :class="selected.includes(photo.id) ? 'border-bloom' : 'border-transparent'"
+            @click="toggle(photo.id)"
+          >
+            <img
+              :src="mediaUrl(photo.id, 'sm')"
+              alt=""
+              loading="lazy"
+              class="h-full w-full rounded object-cover transition-transform duration-100"
+              :class="{
+                'scale-90': selected.includes(photo.id),
+                'opacity-40': here.includes(photo.id),
+              }"
+            />
+            <span
+              v-if="here.includes(photo.id)"
+              class="bg-paper absolute inset-x-1 bottom-1 rounded px-1 text-sm font-semibold"
+            >
+              {{ $t('admin.alreadyThere') }}
+            </span>
+            <TileCheck
+              v-else
+              :checked="selected.includes(photo.id)"
+              class="absolute top-2 left-2"
+            />
+          </button>
+        </div>
       </div>
     </div>
 

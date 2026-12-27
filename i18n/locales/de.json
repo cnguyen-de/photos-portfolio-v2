@@ -117,7 +117,10 @@
     "selectHint": "Klicken Sie weitere Fotos an, um sie auch auszuwählen. Mit Umschalt wählen Sie alle dazwischen.",
     "position": "Platz {n} von {total}",
     "last": "Ans Ende",
-    "placeBefore": "{n} ausgewähltes Foto vor dieses setzen | {n} ausgewählte Fotos vor dieses setzen"
+    "placeBefore": "{n} ausgewähltes Foto vor dieses setzen | {n} ausgewählte Fotos vor dieses setzen",
+    "alreadyThere": "Schon enthalten",
+    "look": "Ansehen",
+    "selectAlbum": "Ganzes Album auswählen"
   },
   "stats": {
     "photos": "Fotos",

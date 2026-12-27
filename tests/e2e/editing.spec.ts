@@ -225,6 +225,29 @@ test('the photo menu works on top of the viewer', async ({ admin, album }) => {
   expect((await admin.request.get(`/media/${album.photoIds[0]}/sm`)).status()).toBe(404)
 })
 
+test('photos can start a new album', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  await page.getByRole('button', { name: 'Select 27ae60.jpg' }).click()
+  await dock(page).getByRole('button', { name: 'Add to …' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'New album' }).click()
+  const title = `Copy ${album.id}`
+  await page.getByRole('textbox', { name: 'Title' }).fill(title)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText(`Added to ${title}`)).toBeVisible()
+
+  await photoAction(page, '27ae60.jpg', 'Add to …')
+  await expect(page.getByRole('dialog').getByRole('button', { name: title })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Have a look' }).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  expect(await names(page)).toEqual(['27ae60.jpg'])
+  await dockMenu(page, 'Delete album')
+  await expect(page.getByText('No photos are lost')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page).toHaveURL('/albums')
+})
+
 test('the owner can hide the tools and see what visitors see', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)
@@ -253,6 +276,10 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
     await dialog.getByRole('button', { name: 'Select 2980b9.jpg' }).click()
     await dialog.getByRole('button', { name: 'Add' }).click()
     await expect(page.getByRole('button', { name: 'Select 27ae60.jpg' })).toBeVisible()
+    await dock(page).getByRole('button', { name: 'Choose from albums' }).click()
+    await dialog.getByRole('button', { name: album.title }).click()
+    await expect(dialog.getByRole('button', { name: 'Select 27ae60.jpg' })).toBeDisabled()
+    await page.keyboard.press('Escape')
   }
 
   await page.goto('/')
