@@ -69,7 +69,7 @@ test('the legal pages speak every language', async ({ page, context }) => {
   for (const [language, imprint, privacy, about] of [
     ['en', 'Imprint', 'Privacy', 'When you like a photo'],
     ['de', 'Impressum', 'Datenschutz', 'Wenn Ihnen ein Foto gefällt'],
-    ['vi', 'Thông tin pháp lý', 'Quyền riêng tư', 'Khi bạn thích một bức ảnh'],
+    ['vi', 'Thông tin pháp lý', 'Quyền riêng tư', 'Khi bạn bấm thích ảnh'],
   ] as const) {
     await context.addCookies([{ name: 'language', value: language, url: 'http://localhost' }])
     await page.goto('/')
@@ -106,7 +106,7 @@ test.describe('with a Vietnamese browser', () => {
   test.use({ locale: 'vi-VN' })
   test('the site starts in Vietnamese', async ({ page }) => {
     await page.goto('/gallery')
-    await expect(page.getByRole('heading', { name: 'Trưng bày' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Thư viện ảnh' })).toBeVisible()
   })
 })
 

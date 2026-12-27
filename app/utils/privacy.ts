@@ -71,31 +71,31 @@ export const PRIVACY: Record<'en' | 'de' | 'vi', PrivacySection[]> = {
   vi: [
     {
       title: 'Tóm tắt',
-      text: 'Bạn không cần tài khoản. Trang web không có quảng cáo, chúng tôi không đếm khách và không tải gì từ trang của công ty khác.',
+      text: 'Bạn không cần tài khoản. Trang web không có quảng cáo. Chúng tôi không thống kê số người truy cập và không tải nội dung từ trang web của các công ty khác.',
     },
     {
-      title: 'Khi bạn xem trang web',
-      text: 'Trang web chạy trên máy chủ của Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, Hoa Kỳ, công ty làm việc theo ủy quyền của chúng tôi. Thiết bị của bạn gửi địa chỉ IP trong mỗi yêu cầu, nếu không trang web không thể trả lời. Chúng tôi không lưu địa chỉ này. Ảnh và cơ sở dữ liệu nằm tại Liên minh châu Âu, nhưng yêu cầu có thể đi qua máy chủ của Cloudflare ở các nước khác. Cloudflare tham gia Khung bảo mật dữ liệu EU-Hoa Kỳ. Khi có lỗi, chúng tôi giữ thông báo lỗi kỹ thuật tối đa 7 ngày. Cơ sở pháp lý là lợi ích của chúng tôi khi trang web hoạt động tốt và an toàn (Điều 6(1)(f) GDPR).',
+      title: 'Khi bạn truy cập trang web',
+      text: 'Trang web sử dụng máy chủ của Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, Hoa Kỳ. Cloudflare cung cấp dịch vụ thay mặt chúng tôi. Thiết bị của bạn gửi kèm địa chỉ IP trong mỗi yêu cầu để trang web có thể phản hồi. Chúng tôi không lưu địa chỉ này. Ảnh và cơ sở dữ liệu nằm tại Liên minh châu Âu, nhưng yêu cầu có thể đi qua máy chủ của Cloudflare ở các nước khác. Cloudflare tham gia EU-US Data Privacy Framework (Khung bảo vệ dữ liệu EU–Hoa Kỳ). Khi có lỗi, chúng tôi lưu thông báo lỗi kỹ thuật tối đa 7 ngày. Cơ sở pháp lý là lợi ích của chúng tôi trong việc duy trì trang web hoạt động ổn định và an toàn (Điều 6(1)(f) GDPR).',
     },
     {
-      title: 'Khi bạn thích một bức ảnh',
-      text: 'Trình duyệt của bạn nhận một cookie tên “visitor” với một mã số ngẫu nhiên, để trang web biết bạn đã thích ảnh nào. Chúng tôi lưu mã số này và thời điểm cùng với ảnh cho đến khi bạn bỏ thích hoặc ảnh bị xóa. Trong một phút, chúng tôi cũng đếm số lượt thích từ địa chỉ IP của bạn để ngăn lạm dụng. Cơ sở pháp lý là lợi ích của chúng tôi khi cho thấy ảnh nào được yêu thích (Điều 6(1)(f) GDPR).',
+      title: 'Khi bạn bấm thích ảnh',
+      text: 'Trình duyệt của bạn nhận một cookie có tên “visitor”, chứa một mã số ngẫu nhiên để trang web ghi nhớ những ảnh bạn đã thích. Chúng tôi lưu mã số này và thời điểm bạn bấm thích cho từng ảnh, cho đến khi bạn bỏ thích hoặc ảnh bị xóa. Để ngăn lạm dụng, chúng tôi cũng đếm số lượt thích đến từ địa chỉ IP của bạn trong vòng một phút. Cơ sở pháp lý là lợi ích của chúng tôi trong việc hiển thị những ảnh được người xem yêu thích (Điều 6(1)(f) GDPR).',
     },
     {
       title: 'Cookie',
-      text: '“language” ghi nhớ ngôn ngữ của bạn, “theme” ghi nhớ giao diện sáng hoặc tối nếu bạn chọn, và “visitor” ghi nhớ lượt thích. Mỗi cookie tồn tại tối đa một năm. Trang web cần chúng để làm điều bạn yêu cầu (§ 25 khoản 2 số 2 TDDDG), nên không có thông báo cookie.',
+      text: '“language” ghi nhớ ngôn ngữ của bạn, “theme” ghi nhớ chế độ sáng hoặc tối nếu bạn chọn, và “visitor” ghi nhớ những ảnh bạn đã thích. Mỗi cookie được lưu tối đa một năm. Các cookie này cần thiết để trang web thực hiện những gì bạn yêu cầu (§ 25 khoản 2 số 2 TDDDG), nên không cần bảng thông báo về cookie.',
     },
     {
       title: 'Đăng nhập',
-      text: 'Chỉ chủ nhân của các bức ảnh mới có thể đăng nhập, bằng Google. Google Ireland Limited cho chúng tôi biết tên, địa chỉ email và ảnh đại diện của tài khoản. Các thông tin này nằm trong một cookie tối đa 30 ngày, riêng địa chỉ email còn được lưu trong cơ sở dữ liệu. Chúng tôi không lưu gì về các tài khoản khác thử đăng nhập.',
+      text: 'Chỉ chủ sở hữu ảnh mới có thể đăng nhập bằng tài khoản Google. Google Ireland Limited cho chúng tôi biết tên, địa chỉ email và ảnh đại diện của tài khoản. Các thông tin này được lưu trong cookie tối đa 30 ngày; địa chỉ email còn được lưu trong cơ sở dữ liệu của chúng tôi. Chúng tôi không lưu thông tin về các tài khoản khác thử đăng nhập.',
     },
     {
-      title: 'Bạn có trong ảnh?',
-      text: 'Nếu bạn không muốn xuất hiện ở đây, hãy viết cho chúng tôi theo địa chỉ bên dưới.',
+      title: 'Bạn xuất hiện trong ảnh?',
+      text: 'Nếu bạn không muốn xuất hiện trong ảnh trên trang web này, hãy liên hệ với chúng tôi theo địa chỉ bên dưới.',
     },
     {
       title: 'Quyền của bạn',
-      text: 'Bạn có thể hỏi chúng tôi đang lưu gì về bạn, và yêu cầu sửa, xóa, hạn chế hoặc chuyển dữ liệu đó cho bạn. Bạn có thể phản đối những gì chúng tôi làm dựa trên lợi ích của mình. Bạn cũng có thể khiếu nại với cơ quan bảo vệ dữ liệu, ví dụ: Der Hessische Beauftragte für Datenschutz und Informationsfreiheit, Wilhelmstraße 7, 65185 Wiesbaden, Đức.',
+      text: 'Bạn có thể yêu cầu biết chúng tôi đã lưu những dữ liệu nào về bạn, cũng như yêu cầu chỉnh sửa, xóa, hạn chế xử lý hoặc chuyển dữ liệu đó cho bạn. Bạn có thể phản đối việc xử lý dữ liệu dựa trên lợi ích của chúng tôi. Bạn cũng có thể khiếu nại với cơ quan bảo vệ dữ liệu, ví dụ: Der Hessische Beauftragte für Datenschutz und Informationsfreiheit, Wilhelmstraße 7, 65185 Wiesbaden, Đức.',
     },
   ],
 }
