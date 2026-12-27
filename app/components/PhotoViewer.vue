@@ -126,8 +126,6 @@ const arrow =
     aria-modal="true"
     :aria-label="$t('photo.alt', { n: index + 1 })"
     class="bg-night fixed inset-0 z-40 flex flex-col [&_:focus-visible]:outline-white"
-    @touchstart.passive="onTouchStart"
-    @touchend.passive="onTouchEnd"
   >
     <div class="flex flex-wrap items-center justify-end gap-1 p-2 text-white sm:gap-2 sm:px-3">
       <p
@@ -164,7 +162,12 @@ const arrow =
         {{ $t('photo.close') }}
       </button>
     </div>
-    <div class="relative min-h-0 grow">
+    <!-- only here, or swiping through the small photos below would also turn the page -->
+    <div
+      class="relative min-h-0 grow"
+      @touchstart.passive="onTouchStart"
+      @touchend.passive="onTouchEnd"
+    >
       <div
         class="@container-size flex h-full touch-pinch-zoom items-center justify-center"
         @click.self="emit('close')"
