@@ -44,14 +44,13 @@
     "emptyGallery": "Hier gibt es noch keine Fotos.",
     "none": "Es gibt noch keine Alben.",
     "addPhoto": "Aus Alben auswählen",
-    "photoDeleted": "{n} Foto wurde entfernt | {n} Fotos wurden entfernt",
+    "photoDeleted": "{n} Foto wurde gelöscht | {n} Fotos wurden gelöscht",
     "albumDeleted": "{n} Album wurde gelöscht | {n} Alben wurden gelöscht",
     "albumDeleteAction": "Löschen",
     "photoDeleteAction": "Entfernen",
     "newAlbum": "Neues Album",
     "confirmDeleteAlbums": "{n} Album löschen? | {n} Alben löschen?",
     "lostPhotos": "Es gehen keine Fotos verloren, denn alle werden auch woanders verwendet. | {n} Foto wird nur hier verwendet und wird endgültig gelöscht. | {n} Fotos werden nur hier verwendet und werden endgültig gelöscht.",
-    "confirmDeletePhotos": "{n} Foto hier entfernen? Wird es sonst nirgends verwendet, wird es endgültig gelöscht. | {n} Fotos hier entfernen? Fotos, die sonst nirgends verwendet werden, werden endgültig gelöscht.",
     "select": "{name} auswählen",
     "retry": "Erneut versuchen",
     "dismiss": "Schließen",
@@ -59,7 +58,11 @@
     "selected": "{n} ausgewählt",
     "next": "Nächstes Album",
     "search": "Alben durchsuchen",
-    "noMatch": "Kein Album passt zu Ihrer Suche."
+    "noMatch": "Kein Album passt zu Ihrer Suche.",
+    "confirmRemovePhotos": "{n} Foto aus „{name}“ entfernen? | {n} Fotos aus „{name}“ entfernen?",
+    "photoRemoved": "{n} Foto wurde entfernt | {n} Fotos wurden entfernt",
+    "photosKept": "Es bleibt überall sonst, wo es zu sehen ist. | Sie bleiben überall sonst, wo sie zu sehen sind.",
+    "removeAndDelete": "Entfernen und löschen"
   },
   "common": {
     "save": "Speichern",

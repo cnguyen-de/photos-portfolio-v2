@@ -62,7 +62,6 @@ const actions = computed<Action[]>(() => {
     {
       label: t('admin.removeHere'),
       icon: 'close',
-      danger: true,
       run: () => (editor.dialog.value = { kind: 'remove', ids }),
     },
     {

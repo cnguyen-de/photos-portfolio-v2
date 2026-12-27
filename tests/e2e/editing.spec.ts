@@ -57,7 +57,8 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
 
   await tile('blue.jpg').click()
   await dock(page).getByRole('button', { name: 'Remove' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('1 photo is only used here')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove and delete' }).click()
   await expect(page.getByText('1 photo removed')).toBeVisible()
   await expect(tile('blue.jpg')).toHaveCount(0)
 
@@ -143,6 +144,14 @@ test('the photo menu works on top of the viewer', async ({ admin, album }) => {
 
   await page.getByRole('button', { name: 'Actions for c0392b.jpg' }).last().click()
   await expect(page.getByText(/Shown in: .*Gallery/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await photoAction(page, 'c0392b.jpg', 'Remove from here')
+  const removal = page.getByRole('dialog', { name: /^Remove 1 photo from/ })
+  await expect(removal.getByText('It stays everywhere else it is shown.')).toBeVisible()
+  await expect(removal.getByRole('button', { name: 'Remove', exact: true })).toBeEnabled()
+  await removal.getByRole('button', { name: 'Cancel' }).click()
+
+  await page.getByRole('button', { name: 'Actions for c0392b.jpg' }).last().click()
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download original' }).click()
   expect((await download).suggestedFilename()).toBe('c0392b.jpg')

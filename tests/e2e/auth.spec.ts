@@ -10,6 +10,7 @@ test('visitors get no editing tools and cannot use the admin API', async ({ page
     request.post('/api/admin/collections/delete', { data: { ids: ['x'] } }),
     request.post('/api/admin/collections/gallery/upload?name=x', { data: 'x' }),
     request.post('/api/admin/collections/gallery/remove', { data: { ids: ['x'] } }),
+    request.post('/api/admin/collections/gallery/remove-impact', { data: { ids: ['x'] } }),
     request.post('/api/admin/collections/gallery/order', { data: { ids: ['x'] } }),
     request.post('/api/admin/photos/delete', { data: { ids: ['x'] } }),
     request.get('/api/admin/photos/x'),

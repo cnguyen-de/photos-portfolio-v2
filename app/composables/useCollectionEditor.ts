@@ -80,10 +80,10 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     toast(t('admin.saved'))
   }
 
-  async function finishRemoval(url: string, photoIds: string[]) {
+  async function finishRemoval(url: string, photoIds: string[], message: string) {
     dialog.value = null
     if (!(await post(url, { ids: photoIds }))) return
-    toast(t('album.photoDeleted', photoIds.length))
+    toast(t(message, photoIds.length))
     selected.value = []
     await reload()
   }
@@ -109,8 +109,9 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     pickFiles,
     addFiles: (files: File[]) => add(id.value, files),
     remove: (photoIds: string[]) =>
-      finishRemoval(`/api/admin/collections/${id.value}/remove`, photoIds),
-    deleteAll: (photoIds: string[]) => finishRemoval('/api/admin/photos/delete', photoIds),
+      finishRemoval(`/api/admin/collections/${id.value}/remove`, photoIds, 'album.photoRemoved'),
+    deleteAll: (photoIds: string[]) =>
+      finishRemoval('/api/admin/photos/delete', photoIds, 'album.photoDeleted'),
   }
 }
 

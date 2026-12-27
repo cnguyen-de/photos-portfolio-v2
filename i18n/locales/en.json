@@ -44,14 +44,13 @@
     "emptyGallery": "There are no photos here yet.",
     "none": "There are no albums yet.",
     "addPhoto": "Choose from albums",
-    "photoDeleted": "{n} photo removed | {n} photos removed",
+    "photoDeleted": "{n} photo deleted | {n} photos deleted",
     "albumDeleted": "{n} album deleted | {n} albums deleted",
     "albumDeleteAction": "Delete",
     "photoDeleteAction": "Remove",
     "newAlbum": "New album",
     "confirmDeleteAlbums": "Delete {n} album? | Delete {n} albums?",
     "lostPhotos": "No photos are lost, because all of them are also used elsewhere. | {n} photo is only used here and will be deleted for good. | {n} photos are only used here and will be deleted for good.",
-    "confirmDeletePhotos": "Remove {n} photo from here? If it is not used anywhere else, it is deleted for good. | Remove {n} photos from here? Those not used anywhere else are deleted for good.",
     "select": "Select {name}",
     "retry": "Try again",
     "dismiss": "Dismiss",
@@ -59,7 +58,11 @@
     "selected": "{n} selected",
     "next": "Next album",
     "search": "Search albums",
-    "noMatch": "No album matches your search."
+    "noMatch": "No album matches your search.",
+    "confirmRemovePhotos": "Remove {n} photo from “{name}”? | Remove {n} photos from “{name}”?",
+    "photoRemoved": "{n} photo removed | {n} photos removed",
+    "photosKept": "It stays everywhere else it is shown. | They stay everywhere else they are shown.",
+    "removeAndDelete": "Remove and delete"
   },
   "common": {
     "save": "Save",

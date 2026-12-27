@@ -121,10 +121,9 @@ async function onChosen() {
         @close="dialog = null"
       />
       <AddToDialog v-else-if="dialog.kind === 'addTo'" :ids="dialog.ids" @close="dialog = null" />
-      <ConfirmDialog
+      <RemovePhotosDialog
         v-else-if="dialog.kind === 'remove'"
-        :message="$t('album.confirmDeletePhotos', dialog.ids.length)"
-        @confirm="editor.remove(dialog.ids)"
+        :ids="dialog.ids"
         @close="dialog = null"
       />
       <ConfirmDialog

@@ -3,6 +3,7 @@ import {
   addNewPhoto,
   addPhotos,
   countLostPhotos,
+  countRemovalLoss,
   createAlbum,
   deleteAlbums,
   deletePhotos,
@@ -56,6 +57,9 @@ test('a photo is only deleted once nothing uses it', async () => {
   await setLike(db, 'only', 'anna', true)
   expect(await countLostPhotos(db, [album.id])).toBe(1)
   expect(await countLostPhotos(db, ['gallery'])).toBe(0)
+  expect(await countRemovalLoss(db, album.id, ['shared', 'only'])).toBe(1)
+  expect(await countRemovalLoss(db, album.id, ['shared'])).toBe(0)
+  expect(await countRemovalLoss(db, 'gallery', ['only'])).toBe(0)
   expect(await deleteAlbums(db, [album.id])).toEqual(['only'])
   expect(await getCollection(db, album.id)).toBeNull()
   expect(await photoIds(db, 'gallery')).toEqual(['shared'])

@@ -190,19 +190,21 @@ export async function setAlbumOrder(db: Db, ids: string[]) {
     where collections.id = arranged.id`)
 }
 
+const onlyInCollection = (collectionId: string, photoIds: string[]) =>
+  and(
+    inArray(photos.id, listed(photoIds)),
+    sql`exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id = ${collectionId})`,
+    sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id <> ${collectionId})`
+  )
+
+/** How many photos `removePhotos` would delete for good. */
+export const countRemovalLoss = (db: Db, collectionId: string, photoIds: string[]) =>
+  db.$count(photos, onlyInCollection(collectionId, photoIds))
+
 /** Returns the ids of photos that no collection uses any more. Their files can go. */
 export async function removePhotos(db: Db, collectionId: string, photoIds: string[]) {
   const [unused] = await db.batch([
-    db
-      .delete(photos)
-      .where(
-        and(
-          inArray(photos.id, listed(photoIds)),
-          sql`exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id = ${collectionId})`,
-          sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id <> ${collectionId})`
-        )
-      )
-      .returning({ id: photos.id }),
+    db.delete(photos).where(onlyInCollection(collectionId, photoIds)).returning({ id: photos.id }),
     db
       .delete(collectionPhotos)
       .where(
