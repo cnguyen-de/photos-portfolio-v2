@@ -19,7 +19,7 @@ const albums = computed(() =>
   visible.value.filter((album) => plain(album.title).includes(plain(search.value.trim())))
 )
 
-const moveTo = useAlbumOrder(data, refresh)
+const { moveTo, reload } = useAlbumOrder(data)
 const place = (id: string) => data.value?.findIndex((album) => album.id === id) ?? -1
 // with only some albums on screen, "earlier" and "later" would have no clear meaning
 const sortable = computed(() => tools.value && !search.value && albums.value.length > 1)
@@ -54,14 +54,14 @@ const edit = (id: string) =>
 
 async function onEdited() {
   editing.value = null
-  await refresh()
+  await reload()
   toast(t('admin.saved'))
 }
 
 async function onDeleted() {
   deleting.value = null
   selected.value = []
-  await refresh()
+  await reload()
 }
 
 const { add, finished } = useUploads()
@@ -74,7 +74,7 @@ const { over } = useFileDrop((files, onto) => {
 })
 const dropAlbum = computed(() => albumAt(over.value))
 // the new photos change the cover and the number below it
-watch(finished, () => refresh(), { deep: true })
+watch(finished, reload, { deep: true })
 
 const actions = computed<Action[]>(() =>
   selected.value.length
