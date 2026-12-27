@@ -5,6 +5,7 @@ const PATHS = {
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   last: 'M6 5l7 7-7 7M18 5v14',
+  down: 'M5 9l7 7 7-7',
   back: 'M10 19l-7-7 7-7M3 12h18',
   plus: 'M12 5v14M5 12h14',
   more: 'M5 12h.01M12 12h.01M19 12h.01',

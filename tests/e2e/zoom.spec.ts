@@ -20,6 +20,9 @@ for (const [name, viewport] of Object.entries(zoomed)) {
         await expectUsable(page, `${lang} ${path}`)
       }
     }
+    await page.getByRole('button', { name: /^Language/ }).click()
+    await expect(page.getByRole('button', { name: 'Tiếng Việt' })).toBeInViewport({ ratio: 1 })
+    await expectUsable(page, 'language menu')
     await page.goto(album.path)
     const sheet = page.getByRole('dialog')
     await page.getByRole('button', { name: 'Actions for 2980b9.jpg' }).click()
