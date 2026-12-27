@@ -11,14 +11,15 @@
   },
   "user": {
     "notLoggedIn": "You're not logged in",
-    "welcome": "Welcome",
     "login": "Login",
     "loginWith": "Login with",
     "logout": "Logout",
     "notAdmin": "This Google account may not manage photos.",
     "loginFailed": "Login failed. Please try again.",
     "notConfigured": "Google login is not set up on this server yet.",
-    "owner": "Login for Bich"
+    "owner": "Login for Bich",
+    "area": "My area",
+    "hello": "Hello, {name}"
   },
   "photo": {
     "like": "Like this photo",
@@ -168,5 +169,15 @@
     "vat": "VAT ID",
     "photosTitle": "Photos",
     "photos": "The photos belong to Bich Bui. You are welcome to look at them and share links to them. Please ask before you copy, print or publish them."
+  },
+  "area": {
+    "newAlbum": "Give it a title, then add your photos",
+    "albums": "Add photos, change texts and the order",
+    "slideshow": "Choose the large photos on the homepage",
+    "gallery": "Choose your best photos for the gallery",
+    "tips": "Good to know",
+    "tipDrop": "On a computer you can drop photos straight onto an album.",
+    "tipSelect": "Tick a photo to select several and move, add or remove them together.",
+    "tipCover": "The first photo of an album is its cover."
   }
 }

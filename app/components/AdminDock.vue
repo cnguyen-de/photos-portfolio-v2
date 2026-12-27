@@ -11,6 +11,7 @@ const buttons = computed(() => props.actions.filter((action) => !action.inMenu))
 // the first button is always on screen, the others only where there is room for them
 const menu = computed<Action[]>(() => [
   ...props.actions.filter((action) => action !== buttons.value[0]),
+  { label: t('user.area'), icon: 'home', run: () => navigateTo('/login') },
   { label: t('admin.hide'), icon: 'eye', run: () => setTools(false) },
 ])
 </script>

@@ -11,14 +11,15 @@
   },
   "user": {
     "notLoggedIn": "Bạn chưa đăng nhập bằng tài khoản nào",
-    "welcome": "Xin chào",
     "login": "Đăng nhập",
     "loginWith": "Đăng nhập bằng",
     "logout": "Đăng xuất",
     "notAdmin": "Tài khoản Google này không có quyền quản lý ảnh.",
     "loginFailed": "Đăng nhập thất bại. Vui lòng thử lại.",
     "notConfigured": "Máy chủ này chưa thiết lập đăng nhập Google.",
-    "owner": "Đăng nhập dành cho Bích"
+    "owner": "Đăng nhập dành cho Bích",
+    "area": "Trang của tôi",
+    "hello": "Xin chào, {name}"
   },
   "photo": {
     "like": "Thích ảnh này",
@@ -168,5 +169,15 @@
     "vat": "Mã số thuế GTGT",
     "photosTitle": "Ảnh",
     "photos": "Các bức ảnh thuộc về Bich Bui. Bạn cứ thoải mái xem và chia sẻ liên kết. Vui lòng hỏi trước khi sao chép, in hoặc đăng lại ảnh."
+  },
+  "area": {
+    "newAlbum": "Đặt tên rồi thêm ảnh",
+    "albums": "Thêm ảnh, sửa mô tả và thứ tự",
+    "slideshow": "Chọn ảnh lớn trên trang chủ",
+    "gallery": "Chọn những ảnh đẹp nhất để trưng bày",
+    "tips": "Mẹo nhỏ",
+    "tipDrop": "Trên máy tính, bạn có thể kéo ảnh thả thẳng vào tập ảnh.",
+    "tipSelect": "Đánh dấu một ảnh để chọn nhiều ảnh rồi chuyển, thêm hoặc gỡ cùng lúc.",
+    "tipCover": "Ảnh đầu tiên của tập ảnh là ảnh bìa."
   }
 }

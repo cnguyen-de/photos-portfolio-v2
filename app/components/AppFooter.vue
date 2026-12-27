@@ -15,12 +15,8 @@ const { isAdmin } = useAdminTools()
       <NuxtLink to="/privacy-policy" class="link font-normal! no-underline! hover:underline!">{{
         $t('legal.privacy')
       }}</NuxtLink>
-      <NuxtLink
-        to="/login"
-        class="link font-normal! no-underline! hover:underline!"
-        :class="{ 'sm:hidden': isAdmin }"
-      >
-        {{ $t(isAdmin ? 'user.logout' : 'user.owner') }}
+      <NuxtLink to="/login" class="link font-normal! no-underline! hover:underline!">
+        {{ $t(isAdmin ? 'user.area' : 'user.owner') }}
       </NuxtLink>
     </div>
   </footer>

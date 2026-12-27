@@ -31,7 +31,13 @@ const newest = computed(() =>
 
 const { isAdmin, tools } = useAdminTools()
 const editor = useCollectionEditor(data)
-const arranging = ref(false)
+const route = useRoute()
+const router = useRouter()
+// the owner's own page links straight to the slideshow
+const arranging = ref('slideshow' in route.query && tools.value)
+onMounted(() => {
+  if ('slideshow' in route.query) void router.replace({ query: {} })
+})
 watch(tools, (on) => {
   if (!on) arranging.value = false
 })

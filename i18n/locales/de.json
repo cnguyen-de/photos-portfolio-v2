@@ -11,14 +11,15 @@
   },
   "user": {
     "notLoggedIn": "Sie sind noch nicht eingeloggt",
-    "welcome": "Hallo",
     "login": "Einloggen",
     "loginWith": "Einloggen mit",
     "logout": "Ausloggen",
     "notAdmin": "Dieses Google-Konto darf keine Fotos verwalten.",
     "loginFailed": "Einloggen fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "notConfigured": "Der Google-Login ist auf diesem Server noch nicht eingerichtet.",
-    "owner": "Anmeldung für Bich"
+    "owner": "Anmeldung für Bich",
+    "area": "Mein Bereich",
+    "hello": "Hallo, {name}"
   },
   "photo": {
     "like": "Gefällt mir: Foto",
@@ -168,5 +169,15 @@
     "vat": "USt-IdNr.",
     "photosTitle": "Fotos",
     "photos": "Die Fotos gehören Bich Bui. Sie dürfen sie gern ansehen und Links dazu teilen. Bitte fragen Sie, bevor Sie sie kopieren, drucken oder veröffentlichen."
+  },
+  "area": {
+    "newAlbum": "Titel eingeben, dann Fotos hinzufügen",
+    "albums": "Fotos hinzufügen, Texte und Reihenfolge ändern",
+    "slideshow": "Die großen Fotos der Startseite auswählen",
+    "gallery": "Ihre besten Fotos für die Galerie auswählen",
+    "tips": "Gut zu wissen",
+    "tipDrop": "Am Computer können Sie Fotos direkt auf ein Album ziehen.",
+    "tipSelect": "Haken Sie ein Foto an, um mehrere auszuwählen und gemeinsam zu verschieben, hinzuzufügen oder zu entfernen.",
+    "tipCover": "Das erste Foto eines Albums ist sein Titelbild."
   }
 }
