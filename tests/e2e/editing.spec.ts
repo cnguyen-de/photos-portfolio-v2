@@ -321,6 +321,9 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
     await expect(dialog.getByRole('button', { name: 'Select 27ae60.jpg' })).toBeDisabled()
     await page.keyboard.press('Escape')
   }
+  await photoAction(page, '27ae60.jpg', 'Add to …')
+  await page.getByRole('dialog').getByRole('button', { name: 'Homepage slideshow' }).click()
+  await expect(page.getByText('Added to Homepage slideshow')).toBeVisible()
 
   await page.goto('/')
   const slides = page.getByRole('region', { name: 'Home' })

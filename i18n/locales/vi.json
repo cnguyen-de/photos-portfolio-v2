@@ -127,7 +127,8 @@
     "keepOpen": "Vui lòng giữ trang này mở cho đến khi xong.",
     "uploaded": "Đã thêm {n} ảnh | Đã thêm {n} ảnh",
     "dropOnAlbum": "Thả ảnh vào một tập ảnh để thêm vào đó.",
-    "hiddenAlbum": "Còn trống nên chỉ bạn thấy"
+    "hiddenAlbum": "Còn trống nên chỉ bạn thấy",
+    "slideshow": "Trình chiếu trang chủ"
   },
   "stats": {
     "photos": "Ảnh",
