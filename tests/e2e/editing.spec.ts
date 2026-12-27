@@ -225,6 +225,27 @@ test('the photo menu works on top of the viewer', async ({ admin, album }) => {
   expect((await admin.request.get(`/media/${album.photoIds[0]}/sm`)).status()).toBe(404)
 })
 
+test('an album is edited in the overview without losing typed text', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto('/albums')
+  await photoAction(page, album.title, 'Edit title and text')
+  const dialog = page.getByRole('dialog', { name: 'Edit title and text' })
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(5, 5)
+  await expect(dialog).toHaveCount(0)
+
+  await photoAction(page, album.title, 'Edit title and text')
+  await dialog.getByRole('textbox', { name: 'Text' }).fill('A long story')
+  await page.mouse.click(5, 5)
+  await page.keyboard.press('Escape')
+  await expect(dialog.getByRole('textbox', { name: 'Text' })).toHaveValue('A long story')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(page).toHaveURL('/albums')
+  await page.goto(album.path)
+  await expect(page.getByText('A long story')).toBeVisible()
+})
+
 test('photos can start a new album', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)

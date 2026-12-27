@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AlbumSummaryDto } from '#shared/types/api'
+import type { AlbumSummaryDto, CollectionDto } from '#shared/types/api'
 import type { Action } from '~/utils/action'
 
 const { t } = useI18n()
@@ -31,6 +31,7 @@ const { tile, tileClass } = useDragOrder(
 const { selected, toggle } = useSelection(computed(() => albums.value.map((album) => album.id)))
 const menu = ref<AlbumSummaryDto | null>(null)
 const deleting = ref<string[] | null>(null)
+const editing = ref<CollectionDto | null>(null)
 const dialog = ref<'create' | 'stats' | null>(null)
 
 watch(tools, () => (selected.value = []))
@@ -41,6 +42,19 @@ function onTile(event: MouseEvent, id: string) {
   event.preventDefault()
   event.stopPropagation()
   toggle(id, event.shiftKey)
+}
+
+const { run } = useAdminAction()
+const { toast } = useToast()
+
+/** The list knows no texts, so they are fetched first. */
+const edit = (id: string) =>
+  run(async () => (editing.value = await $fetch<CollectionDto>(`/api/collections/${id}`)))
+
+async function onEdited() {
+  editing.value = null
+  await refresh()
+  toast(t('admin.saved'))
 }
 
 async function onDeleted() {
@@ -105,7 +119,7 @@ const menuActions = computed<Action[]>(() => {
     {
       label: t('admin.details'),
       icon: 'edit',
-      run: () => navigateTo({ path: `/albums/${album.slug}`, query: { edit: '1' } }),
+      run: () => edit(album.id),
     },
     {
       label: t('admin.deleteAlbum'),
@@ -210,6 +224,7 @@ const menuActions = computed<Action[]>(() => {
         @saved="({ slug }) => navigateTo(`/albums/${slug}`)"
         @close="dialog = null"
       />
+      <AlbumDialog v-if="editing" :album="editing" @saved="onEdited" @close="editing = null" />
       <StatsDialog v-if="dialog === 'stats'" @close="dialog = null" />
     </template>
   </div>

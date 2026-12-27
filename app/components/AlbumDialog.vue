@@ -10,6 +10,11 @@ const emit = defineEmits<{ close: []; saved: [album: Saved] }>()
 const { run } = useAdminAction()
 const title = ref(props.album?.title ?? '')
 const description = ref(props.album?.description ?? '')
+const changed = computed(
+  () =>
+    title.value !== (props.album?.title ?? '') ||
+    description.value !== (props.album?.description ?? '')
+)
 const busy = ref(false)
 const failed = ref(false)
 
@@ -31,7 +36,11 @@ async function save() {
 </script>
 
 <template>
-  <BaseDialog :title="$t(album ? 'admin.details' : 'album.newAlbum')" @close="emit('close')">
+  <BaseDialog
+    :title="$t(album ? 'admin.details' : 'album.newAlbum')"
+    :locked="changed"
+    @close="emit('close')"
+  >
     <form class="space-y-4" @submit.prevent="save">
       <label class="block font-semibold">
         {{ $t('admin.titleLabel') }}

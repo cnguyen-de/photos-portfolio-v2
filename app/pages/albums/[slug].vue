@@ -17,7 +17,6 @@ definePageMeta({
 
 const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
 
 const slug = String(route.params.slug)
 const { data, error, refresh } = await useFetch<CollectionDto>(
@@ -55,12 +54,6 @@ const adminActions = computed<Action[]>(() => [
     run: () => (deleting.value = true),
   },
 ])
-
-onMounted(() => {
-  if (!route.query.edit) return
-  editing.value = tools.value
-  router.replace({ query: {} })
-})
 
 async function onSaved() {
   editing.value = false
