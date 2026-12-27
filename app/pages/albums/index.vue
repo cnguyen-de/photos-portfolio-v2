@@ -34,7 +34,8 @@ const deleting = ref<string[] | null>(null)
 const editing = ref<CollectionDto | null>(null)
 const dialog = ref<'create' | 'stats' | null>(null)
 
-watch(tools, () => (selected.value = []))
+// nothing may stay selected that is no longer on screen
+watch([tools, search], () => (selected.value = []))
 
 /** Once something is selected, the whole tile selects instead of opening the album. */
 function onTile(event: MouseEvent, id: string) {
@@ -147,7 +148,7 @@ const menuActions = computed<Action[]>(() => {
   <div class="page">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-6">
       <h1 class="page-title brush-line">{{ $t('nav.album') }}</h1>
-      <label v-if="visible.length > 6" class="relative w-full sm:w-64">
+      <label v-if="visible.length > 6 || search" class="relative w-full sm:w-64">
         <span class="sr-only">{{ $t('album.search') }}</span>
         <AppIcon name="search" class="absolute top-2.5 left-3.5" />
         <input
