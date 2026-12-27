@@ -72,7 +72,6 @@
   },
   "legal": {
     "privacy": "Privacy",
-    "terms": "Terms",
     "imprint": "Imprint",
     "responsible": "Who is responsible",
     "updated": "As of {date}"
@@ -150,6 +149,8 @@
     "director": "Managing director",
     "email": "Email",
     "register": "Commercial register",
-    "vat": "VAT ID"
+    "vat": "VAT ID",
+    "photosTitle": "Photos",
+    "photos": "The photos belong to Bich Bui. You are welcome to look at them and share links to them. Please ask before you copy, print or publish them."
   }
 }

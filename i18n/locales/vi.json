@@ -72,7 +72,6 @@
   },
   "legal": {
     "privacy": "Quyền riêng tư",
-    "terms": "Điều khoản",
     "imprint": "Thông tin pháp lý",
     "responsible": "Bên chịu trách nhiệm",
     "updated": "Cập nhật: {date}"
@@ -150,6 +149,8 @@
     "director": "Giám đốc",
     "email": "Email",
     "register": "Đăng ký kinh doanh",
-    "vat": "Mã số thuế GTGT"
+    "vat": "Mã số thuế GTGT",
+    "photosTitle": "Ảnh",
+    "photos": "Các bức ảnh thuộc về Bich Bui. Bạn cứ thoải mái xem và chia sẻ liên kết. Vui lòng hỏi trước khi sao chép, in hoặc đăng lại ảnh."
   }
 }

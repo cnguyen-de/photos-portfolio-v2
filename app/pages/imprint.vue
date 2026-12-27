@@ -1,5 +1,6 @@
 <script setup lang="ts">
-definePageMeta({ alias: '/impressum' })
+// Old links to the terms of use end up here too.
+definePageMeta({ alias: ['/impressum', '/terms-of-service'] })
 
 const { t } = useI18n()
 useSeoMeta({ title: () => t('legal.imprint'), robots: 'noindex' })
@@ -28,5 +29,9 @@ const details = computed(() => [
         </dd>
       </template>
     </dl>
+    <section>
+      <h2 class="tracking-normal">{{ $t('imprint.photosTitle') }}</h2>
+      <p>{{ $t('imprint.photos') }}</p>
+    </section>
   </LegalText>
 </template>

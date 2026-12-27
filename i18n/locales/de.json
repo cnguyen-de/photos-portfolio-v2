@@ -72,7 +72,6 @@
   },
   "legal": {
     "privacy": "Datenschutz",
-    "terms": "Nutzungsbedingungen",
     "imprint": "Impressum",
     "responsible": "Verantwortlich",
     "updated": "Stand: {date}"
@@ -150,6 +149,8 @@
     "director": "Geschäftsführer",
     "email": "E-Mail",
     "register": "Handelsregister",
-    "vat": "USt-IdNr."
+    "vat": "USt-IdNr.",
+    "photosTitle": "Fotos",
+    "photos": "Die Fotos gehören Bich Bui. Sie dürfen sie gern ansehen und Links dazu teilen. Bitte fragen Sie, bevor Sie sie kopieren, drucken oder veröffentlichen."
   }
 }
