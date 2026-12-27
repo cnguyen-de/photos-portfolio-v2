@@ -73,7 +73,9 @@
   "legal": {
     "privacy": "Quyền riêng tư",
     "terms": "Điều khoản",
-    "imprint": "Thông tin pháp lý"
+    "imprint": "Thông tin pháp lý",
+    "responsible": "Bên chịu trách nhiệm",
+    "updated": "Cập nhật: {date}"
   },
   "admin": {
     "hide": "Ẩn công cụ",
@@ -142,7 +144,7 @@
     "shuffle": "Xem ảnh khác"
   },
   "imprint": {
-    "intro": "Trang web này giới thiệu ảnh của Bích Bùi. Đơn vị vận hành:",
+    "intro": "Trang web này giới thiệu ảnh của Bich Bui. Đơn vị vận hành:",
     "company": "Công ty",
     "address": "Địa chỉ",
     "director": "Giám đốc",

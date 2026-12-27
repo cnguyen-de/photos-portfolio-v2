@@ -73,7 +73,9 @@
   "legal": {
     "privacy": "Datenschutz",
     "terms": "Nutzungsbedingungen",
-    "imprint": "Impressum"
+    "imprint": "Impressum",
+    "responsible": "Verantwortlich",
+    "updated": "Stand: {date}"
   },
   "admin": {
     "hide": "Werkzeuge ausblenden",

@@ -54,6 +54,23 @@ test('the chosen language is remembered', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 })
 
+test('the legal pages speak every language', async ({ page, context }) => {
+  for (const [language, imprint, privacy, about] of [
+    ['en', 'Imprint', 'Privacy', 'When you like a photo'],
+    ['de', 'Impressum', 'Datenschutz', 'Wenn Ihnen ein Foto gefällt'],
+    ['vi', 'Thông tin pháp lý', 'Quyền riêng tư', 'Khi bạn thích một bức ảnh'],
+  ] as const) {
+    await context.addCookies([{ name: 'language', value: language, url: 'http://localhost' }])
+    await page.goto('/')
+    await page.getByRole('contentinfo').getByRole('link', { name: imprint }).click()
+    await expect(page.getByRole('heading', { name: imprint, level: 1 })).toBeVisible()
+    await expect(page.getByText('HRB')).toBeVisible()
+    await page.getByRole('contentinfo').getByRole('link', { name: privacy }).click()
+    await expect(page.getByRole('heading', { name: privacy, level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: about })).toBeVisible()
+  }
+})
+
 test('the brush stroke stays behind the current menu entry while scrolling', async ({ page }) => {
   await page.goto('/privacy-policy')
   await page.getByRole('navigation').getByRole('link', { name: 'Gallery' }).click()

@@ -73,7 +73,9 @@
   "legal": {
     "privacy": "Privacy",
     "terms": "Terms",
-    "imprint": "Imprint"
+    "imprint": "Imprint",
+    "responsible": "Who is responsible",
+    "updated": "As of {date}"
   },
   "admin": {
     "hide": "Hide tools",
