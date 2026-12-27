@@ -62,7 +62,9 @@
     "confirmRemovePhotos": "Gỡ {n} ảnh khỏi “{name}”? | Gỡ {n} ảnh khỏi “{name}”?",
     "photoRemoved": "Đã gỡ {n} ảnh | Đã gỡ {n} ảnh",
     "photosKept": "Ảnh vẫn còn ở những nơi khác. | Ảnh vẫn còn ở những nơi khác.",
-    "removeAndDelete": "Gỡ và xóa"
+    "removeAndDelete": "Gỡ và xóa",
+    "retryAll": "Thử lại tất cả",
+    "dismissAll": "Đóng tất cả"
   },
   "common": {
     "save": "Lưu",
@@ -106,7 +108,7 @@
     "done": "Xong",
     "dropHere": "Thả ảnh vào đây để thêm vào {name}",
     "dropInAlbum": "Ảnh mới được thêm trong tập ảnh. Vui lòng mở một tập ảnh trước.",
-    "uploading": "Đang tải lên {n} ảnh | Đang tải lên {n} ảnh",
+    "uploading": "Đã tải lên {done} / {total} ảnh",
     "failed": "Một số ảnh không tải lên được",
     "titleLabel": "Tên",
     "textLabel": "Mô tả",
@@ -120,7 +122,9 @@
     "placeBefore": "Đặt {n} ảnh đã chọn trước ảnh này | Đặt {n} ảnh đã chọn trước ảnh này",
     "alreadyThere": "Đã có",
     "look": "Xem",
-    "selectAlbum": "Chọn cả tập ảnh"
+    "selectAlbum": "Chọn cả tập ảnh",
+    "keepOpen": "Vui lòng giữ trang này mở cho đến khi xong.",
+    "uploaded": "Đã thêm {n} ảnh | Đã thêm {n} ảnh"
   },
   "stats": {
     "photos": "Ảnh",

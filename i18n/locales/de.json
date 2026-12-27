@@ -62,7 +62,9 @@
     "confirmRemovePhotos": "{n} Foto aus „{name}“ entfernen? | {n} Fotos aus „{name}“ entfernen?",
     "photoRemoved": "{n} Foto wurde entfernt | {n} Fotos wurden entfernt",
     "photosKept": "Es bleibt überall sonst, wo es zu sehen ist. | Sie bleiben überall sonst, wo sie zu sehen sind.",
-    "removeAndDelete": "Entfernen und löschen"
+    "removeAndDelete": "Entfernen und löschen",
+    "retryAll": "Alle erneut versuchen",
+    "dismissAll": "Alle schließen"
   },
   "common": {
     "save": "Speichern",
@@ -106,7 +108,7 @@
     "done": "Fertig",
     "dropHere": "Fotos hier ablegen, um sie zu {name} hinzuzufügen",
     "dropInAlbum": "Neue Fotos werden in einem Album hinzugefügt. Bitte öffnen Sie zuerst eines.",
-    "uploading": "{n} Foto wird hochgeladen | {n} Fotos werden hochgeladen",
+    "uploading": "{done} von {total} Fotos hochgeladen",
     "failed": "Einige Fotos konnten nicht hochgeladen werden",
     "titleLabel": "Titel",
     "textLabel": "Text",
@@ -120,7 +122,9 @@
     "placeBefore": "{n} ausgewähltes Foto vor dieses setzen | {n} ausgewählte Fotos vor dieses setzen",
     "alreadyThere": "Schon enthalten",
     "look": "Ansehen",
-    "selectAlbum": "Ganzes Album auswählen"
+    "selectAlbum": "Ganzes Album auswählen",
+    "keepOpen": "Bitte lassen Sie die Seite so lange offen.",
+    "uploaded": "{n} Foto wurde hinzugefügt | {n} Fotos wurden hinzugefügt"
   },
   "stats": {
     "photos": "Fotos",

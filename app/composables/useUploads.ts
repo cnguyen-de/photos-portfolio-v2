@@ -24,16 +24,34 @@ const REASONS: Record<number, UploadFailure> = { 0: 'offline', 413: 'tooLarge', 
 
 const uploads = ref<Upload[]>([])
 const finished = ref<Record<string, number>>({})
+/** Of the photos that are on their way together, how many have arrived. */
+const done = ref(0)
 let nextId = 0
 let guarded = false
 
+const active = computed(() => uploads.value.filter((upload) => upload.state.status !== 'failed'))
+const total = computed(() => done.value + active.value.length)
+/** From 0 to 1, over all photos that are on their way. */
+const progress = computed(() => {
+  const partly = active.value.map(({ state }) =>
+    state.status === 'uploading' ? state.progress / 100 : 0
+  )
+  return partly.reduce((sum, part) => sum + part, done.value) / (total.value || 1)
+})
+
+/** Worth another try, because the photo itself is fine. */
+export const canRetry = ({ state }: Upload) =>
+  state.status === 'failed' && (state.reason === 'offline' || state.reason === 'other')
+
 export function useUploads() {
+  const { t } = useI18n()
+  const { toast } = useToast()
   const { fail } = useAdminAction()
 
   if (!guarded) {
     guarded = true
     window.addEventListener('beforeunload', (event) => {
-      if (uploads.value.some((upload) => upload.state.status !== 'failed')) event.preventDefault()
+      if (active.value.length) event.preventDefault()
     })
   }
 
@@ -54,23 +72,27 @@ export function useUploads() {
     xhr.onloadend = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         dismiss(upload.id)
+        done.value++
         finished.value[upload.collectionId] = (finished.value[upload.collectionId] ?? 0) + 1
       } else {
         upload.state = { status: 'failed', reason: REASONS[xhr.status] ?? 'other' }
         if (xhr.status === 401) fail(401)
       }
       pump()
+      if (active.value.length || !done.value) return
+      toast(t('admin.uploaded', done.value))
+      done.value = 0
     }
     xhr.send(upload.file)
   }
 
   function pump() {
-    let active = uploads.value.filter((upload) => upload.state.status === 'uploading').length
+    let running = active.value.filter((upload) => upload.state.status === 'uploading').length
     for (const upload of uploads.value) {
-      if (active >= PARALLEL) return
+      if (running >= PARALLEL) return
       if (upload.state.status !== 'queued') continue
       send(upload)
-      active++
+      running++
     }
   }
 
@@ -94,5 +116,5 @@ export function useUploads() {
     uploads.value = uploads.value.filter((upload) => upload.id !== id)
   }
 
-  return { uploads, finished, add, retry, dismiss }
+  return { uploads, active, done, total, progress, finished, add, retry, dismiss }
 }

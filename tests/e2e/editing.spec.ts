@@ -392,6 +392,41 @@ test('each upload problem is explained', async ({ admin, album }) => {
   await page.unroute('**/upload?*')
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Select offline.jpg' })).toBeVisible()
+  await expect(page.getByText('1 photo added')).toBeVisible()
+})
+
+test('many photos show one progress and are dealt with together', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  const files = await Promise.all(
+    ['#16a085', '#f39c12', '#7f8c8d'].map(async (color, i) => ({
+      name: `many-${i}.jpg`,
+      mimeType: 'image/jpeg',
+      buffer: await image(color),
+    }))
+  )
+  const choose = async () => {
+    const choosing = page.waitForEvent('filechooser')
+    await dock(page).getByRole('button', { name: 'Add photos' }).click()
+    await (await choosing).setFiles(files)
+  }
+  await page.route('**/upload?*', (route) => route.abort())
+  await choose()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(3)
+  await page.getByRole('button', { name: 'Dismiss all' }).click()
+  await expect(page.getByText('could not be sent')).toHaveCount(0)
+
+  await choose()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(3)
+  await page.unroute('**/upload?*')
+  await page.route('**/upload?*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'Try all again' }).click()
+  await expect(page.getByText('0 of 3 photos uploaded')).toBeVisible()
+  await expect(page.getByText('3 photos added')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Select many-/ })).toHaveCount(3)
 })
 
 test('new photos can only be added in an album', async ({ admin }) => {
