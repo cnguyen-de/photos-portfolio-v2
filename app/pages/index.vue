@@ -43,7 +43,9 @@ watch(tools, (on) => {
 })
 // editing can change what the sections below the slideshow show
 watch(arranging, (on) => {
-  if (!on) void Promise.all([refreshAlbums(), refreshFavourites()])
+  if (on) return
+  editor.selected.value = []
+  void Promise.all([refreshAlbums(), refreshFavourites()])
 })
 const creating = ref(false)
 const adminActions = computed<Action[]>(() =>
