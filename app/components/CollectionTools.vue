@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import type { Action } from '~/utils/action'
 
-const props = defineProps<{ actions?: Action[] }>()
+const props = defineProps<{
+  actions?: Action[]
+  /** Leaves out what changes the photos, for a page that shows more than them. */
+  overview?: boolean
+}>()
 
 const { t } = useI18n()
 const { tools } = useAdminTools()
@@ -42,9 +46,17 @@ const actions = computed<Action[]>(() => {
     ...(uploads.value
       ? [{ label: t('admin.addPhotos'), icon: 'plus' as const, run: editor.pickFiles }]
       : []),
-    { label: t('album.addPhoto'), icon: 'images', run: () => (dialog.value = { kind: 'choose' }) },
+    ...(props.overview
+      ? []
+      : [
+          {
+            label: t('album.addPhoto'),
+            icon: 'images' as const,
+            run: () => (dialog.value = { kind: 'choose' }),
+          },
+        ]),
     ...(props.actions ?? []),
-    { label: t('admin.stats'), icon: 'chart', run: () => (showStats.value = true) },
+    { label: t('admin.stats'), icon: 'chart', inMenu: true, run: () => (showStats.value = true) },
   ]
 })
 

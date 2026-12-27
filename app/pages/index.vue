@@ -39,11 +39,15 @@ watch(tools, (on) => {
 watch(arranging, (on) => {
   if (!on) void Promise.all([refreshAlbums(), refreshFavourites()])
 })
-const adminActions = computed<Action[]>(() => [
+const creating = ref(false)
+const adminActions = computed<Action[]>(() =>
   arranging.value
-    ? { label: t('admin.done'), icon: 'check', run: () => (arranging.value = false) }
-    : { label: t('admin.editSlideshow'), icon: 'edit', run: () => (arranging.value = true) },
-])
+    ? [{ label: t('admin.done'), icon: 'check', run: () => (arranging.value = false) }]
+    : [
+        { label: t('admin.editSlideshow'), icon: 'edit', run: () => (arranging.value = true) },
+        { label: t('album.newAlbum'), icon: 'plus', run: () => (creating.value = true) },
+      ]
+)
 </script>
 
 <template>
@@ -55,7 +59,13 @@ const adminActions = computed<Action[]>(() => [
       </button>
     </div>
     <section v-else-if="arranging" class="page">
-      <h1 class="page-title brush-line mb-6">{{ $t('admin.editSlideshow') }}</h1>
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <h1 class="page-title brush-line">{{ $t('admin.editSlideshow') }}</h1>
+        <button type="button" class="btn btn-primary" @click="arranging = false">
+          <AppIcon name="check" />
+          {{ $t('admin.done') }}
+        </button>
+      </div>
       <PhotoGrid :photos="photos" editable />
       <PhotoLightbox :photos="photos" editable />
     </section>
@@ -88,6 +98,13 @@ const adminActions = computed<Action[]>(() => [
       </section>
       <PhotoLightbox :photos="viewable" />
     </template>
-    <LazyCollectionTools v-if="isAdmin" :actions="adminActions" />
+    <template v-if="isAdmin">
+      <LazyCollectionTools :actions="adminActions" :overview="!arranging" />
+      <AlbumDialog
+        v-if="creating"
+        @saved="(slug) => navigateTo(`/albums/${slug}`)"
+        @close="creating = false"
+      />
+    </template>
   </div>
 </template>

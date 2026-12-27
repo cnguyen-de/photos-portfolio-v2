@@ -56,7 +56,12 @@ const actions = computed<Action[]>(() =>
       ]
     : [
         { label: t('album.newAlbum'), icon: 'plus', run: () => (dialog.value = 'create') },
-        { label: t('admin.stats'), icon: 'chart', run: () => (dialog.value = 'stats') },
+        {
+          label: t('admin.stats'),
+          icon: 'chart',
+          inMenu: true,
+          run: () => (dialog.value = 'stats'),
+        },
       ]
 )
 

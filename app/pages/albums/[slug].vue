@@ -51,6 +51,7 @@ const adminActions = computed<Action[]>(() => [
     label: t('admin.deleteAlbum'),
     icon: 'trash',
     danger: true,
+    inMenu: true,
     run: () => (deleting.value = true),
   },
 ])

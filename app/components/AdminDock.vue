@@ -6,7 +6,13 @@ const emit = defineEmits<{ clear: [] }>()
 
 const { tools, setTools } = useAdminTools()
 const showMore = ref(false)
-const first = computed(() => props.actions[0])
+const { t } = useI18n()
+const buttons = computed(() => props.actions.filter((action) => !action.inMenu))
+// the first button is always on screen, the others only where there is room for them
+const menu = computed<Action[]>(() => [
+  ...props.actions.filter((action) => action !== buttons.value[0]),
+  { label: t('admin.hide'), icon: 'eye', run: () => setTools(false) },
+])
 </script>
 
 <template>
@@ -29,7 +35,7 @@ const first = computed(() => props.actions[0])
       <button
         v-if="selected"
         type="button"
-        class="flex min-h-10 items-center gap-2 rounded-lg px-4 font-semibold hover:bg-white/15"
+        class="flex min-h-10 items-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap hover:bg-white/15"
         :aria-label="$t('album.clearSelection')"
         @click="emit('clear')"
       >
@@ -38,12 +44,12 @@ const first = computed(() => props.actions[0])
         <span class="hidden min-[420px]:inline">{{ $t('album.selected', { n: selected }) }}</span>
       </button>
       <button
-        v-for="(action, i) of actions"
+        v-for="(action, i) of buttons"
         :key="action.label"
         type="button"
-        class="min-h-10 items-center gap-2 rounded-lg px-4 font-semibold"
+        class="min-h-10 items-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap"
         :class="[
-          i ? 'hidden min-[1100px]:flex' : 'flex',
+          i ? 'hidden lg:flex' : 'flex',
           action.danger && selected
             ? 'bg-bloom text-paper hover:bg-bloom-dark'
             : i
@@ -57,29 +63,19 @@ const first = computed(() => props.actions[0])
       </button>
       <button
         type="button"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-white/15 min-[1100px]:hidden"
+        class="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-lg font-semibold hover:bg-white/15 lg:px-4"
         :aria-label="$t('admin.more')"
         @click="showMore = true"
       >
         <AppIcon name="more" />
-      </button>
-      <button
-        v-if="!selected"
-        type="button"
-        class="hidden min-h-10 items-center rounded-lg px-4 hover:bg-white/15 min-[1100px]:flex"
-        @click="setTools(false)"
-      >
-        {{ $t('admin.hide') }}
+        <span class="max-lg:hidden">{{ $t('admin.more') }}</span>
       </button>
     </div>
     <ActionSheet
-      v-if="showMore && first"
+      v-if="showMore"
       class="pointer-events-auto"
       :title="$t('admin.tools')"
-      :actions="[
-        ...actions,
-        { label: $t('admin.hide'), icon: 'close', run: () => setTools(false) },
-      ]"
+      :actions="menu"
       @close="showMore = false"
     />
   </div>

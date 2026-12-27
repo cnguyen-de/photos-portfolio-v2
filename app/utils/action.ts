@@ -5,6 +5,8 @@ export interface Action {
   label: string
   icon: IconName
   danger?: boolean
+  /** Only in the menu behind "More", never as a button of the dock. */
+  inMenu?: boolean
   href?: string
   run?: () => unknown
 }

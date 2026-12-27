@@ -8,6 +8,11 @@ async function names(page: Page) {
   return tiles.evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.slice(7)))
 }
 
+async function dockMenu(page: Page, action: string) {
+  await dock(page).getByRole('button', { name: 'More' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: action }).click()
+}
+
 async function photoAction(page: Page, name: string, action: string) {
   // the viewer, when open, comes after the grid it covers
   await page
@@ -51,7 +56,7 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   await expect(page.getByText('broken.jpg')).toHaveCount(0)
 
   await tile('blue.jpg').click()
-  await dock(page).getByRole('button', { name: 'Remove selected photos' }).click()
+  await dock(page).getByRole('button', { name: 'Remove' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('1 photo removed')).toBeVisible()
   await expect(tile('blue.jpg')).toHaveCount(0)
@@ -70,7 +75,7 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   await page.goto('/albums')
   await page.getByRole('button', { name: `Select ${title}` }).focus()
   await page.keyboard.press('Enter')
-  await dock(page).getByRole('button', { name: 'Delete selected albums' }).click()
+  await dock(page).getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('1 photo is only used here')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('1 album deleted')).toBeVisible()
@@ -155,14 +160,14 @@ test('the photo menu works on top of the viewer', async ({ admin, album }) => {
 test('the owner can hide the tools and see what visitors see', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)
-  await dock(page).getByRole('button', { name: 'Statistics' }).click()
+  await dockMenu(page, 'Statistics')
   await expect(page.getByRole('dialog').getByText('Likes in the last 7 days')).toBeVisible()
   await page.keyboard.press('Escape')
-  await dock(page).getByRole('button', { name: 'Hide tools' }).click()
+  await dockMenu(page, 'View as a visitor')
   await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Show editing tools' }).click()
+  await page.getByRole('button', { name: 'Back to editing' }).click()
   await expect(page.getByRole('button', { name: /^Select / })).toHaveCount(3)
 })
 
@@ -173,7 +178,7 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
     if (target === 'homepage') {
       await dock(page).getByRole('button', { name: 'Edit slideshow' }).click()
     }
-    await dock(page).getByRole('button', { name: 'Choose existing photos' }).click()
+    await dock(page).getByRole('button', { name: 'Choose from albums' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: album.title }).click()
     await dialog.getByRole('button', { name: 'Select 27ae60.jpg' }).click()
@@ -294,7 +299,7 @@ test('each upload problem is explained', async ({ admin, album }) => {
 test('new photos can only be added in an album', async ({ admin }) => {
   const page = await admin.newPage()
   await page.goto('/gallery')
-  await expect(dock(page).getByRole('button', { name: 'Choose existing photos' })).toBeVisible()
+  await expect(dock(page).getByRole('button', { name: 'Choose from albums' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add photos' })).toHaveCount(0)
   await page.goto('/')
   await dock(page).getByRole('button', { name: 'Edit slideshow' }).click()

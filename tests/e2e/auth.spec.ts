@@ -4,7 +4,7 @@ test('visitors get no editing tools and cannot use the admin API', async ({ page
   await page.goto('/photos-manager/albums')
   await expect(page).toHaveURL('/albums')
   await expect(page.getByRole('toolbar')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Show editing tools' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Back to editing' })).toHaveCount(0)
   const calls = [
     request.post('/api/admin/collections', { data: { title: 'x' } }),
     request.post('/api/admin/collections/delete', { data: { ids: ['x'] } }),

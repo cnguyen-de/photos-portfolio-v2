@@ -44,6 +44,22 @@ for (const [name, viewport] of Object.entries(zoomed)) {
   })
 }
 
+test('the editing dock stays on one line', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  const dock = page.getByRole('toolbar')
+  for (const width of [390, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const lang of ['de', 'vi', 'en']) {
+      await admin.addCookies([{ name: 'language', value: lang, url: 'http://localhost' }])
+      await page.goto(album.path)
+      expect((await dock.boundingBox())!.height, `${lang} ${width}px`).toBeLessThan(56)
+      await page.locator('figure button[aria-pressed]').first().click()
+      expect((await dock.boundingBox())!.height, `${lang} ${width}px`).toBeLessThan(56)
+      await expectUsable(page, `${lang} dock at ${width}px`)
+    }
+  }
+})
+
 test('the menu fits on one row on a small laptop', async ({ admin }) => {
   const page = await admin.newPage()
   await page.setViewportSize({ width: 1024, height: 768 })
