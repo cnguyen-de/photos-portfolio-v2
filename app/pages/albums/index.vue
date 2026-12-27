@@ -25,17 +25,19 @@ const place = (id: string) => data.value?.findIndex((album) => album.id === id) 
 const sortable = computed(() => tools.value && !search.value && albums.value.length > 1)
 const { tile, tileClass } = useDragOrder((id, onto) => moveTo(id, place(onto)))
 
-const selected = ref<string[]>([])
+const { selected, toggle } = useSelection(computed(() => albums.value.map((album) => album.id)))
 const menu = ref<AlbumSummaryDto | null>(null)
 const deleting = ref<string[] | null>(null)
 const dialog = ref<'create' | 'stats' | null>(null)
 
 watch(tools, () => (selected.value = []))
 
-function toggle(id: string) {
-  selected.value = selected.value.includes(id)
-    ? selected.value.filter((item) => item !== id)
-    : [...selected.value, id]
+/** Once something is selected, the whole tile selects instead of opening the album. */
+function onTile(event: MouseEvent, id: string) {
+  if (!selected.value.length || (event.target as Element).closest('button')) return
+  event.preventDefault()
+  event.stopPropagation()
+  toggle(id, event.shiftKey)
 }
 
 async function onDeleted() {
@@ -142,10 +144,11 @@ const menuActions = computed<Action[]>(() => {
         :key="album.id"
         class="relative"
         :class="[
-          { 'outline-ink outline-6 outline-offset-6': selected.includes(album.id) },
+          { 'outline-bloom outline-4 outline-offset-6': selected.includes(album.id) },
           tileClass(album.id),
         ]"
         v-bind="sortable ? tile(album.id) : {}"
+        @click.capture="onTile($event, album.id)"
       >
         <AlbumCard :album="album" />
         <template v-if="tools">
@@ -154,7 +157,7 @@ const menuActions = computed<Action[]>(() => {
             class="absolute top-2 left-2 rounded-lg"
             :aria-pressed="selected.includes(album.id)"
             :aria-label="$t('album.select', { name: album.title })"
-            @click="toggle(album.id)"
+            @click="toggle(album.id, $event.shiftKey)"
           >
             <TileCheck :checked="selected.includes(album.id)" />
           </button>

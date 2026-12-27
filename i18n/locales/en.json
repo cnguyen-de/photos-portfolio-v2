@@ -113,7 +113,8 @@
     "dragHint": "Drag photos to change their order.",
     "dragAlbumsHint": "Drag albums to change their order.",
     "empty": "Add the first photos",
-    "saved": "Saved"
+    "saved": "Saved",
+    "selectHint": "Click more photos to select them too. Hold Shift to select all in between."
   },
   "stats": {
     "photos": "Photos",

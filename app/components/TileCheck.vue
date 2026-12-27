@@ -5,7 +5,7 @@ defineProps<{ checked: boolean }>()
 <template>
   <span
     class="flex h-10 w-10 items-center justify-center rounded-lg"
-    :class="checked ? 'bg-ink text-paper' : 'bg-paper'"
+    :class="checked ? 'bg-bloom text-paper' : 'bg-paper'"
     aria-hidden="true"
   >
     <AppIcon v-if="checked" name="check" />

@@ -112,6 +112,33 @@ test('photos are reordered by dragging and from their menu', async ({ admin, alb
   await expect.poll(() => names(page)).toEqual([b, a, c])
 })
 
+test('photos and albums are selected with taps, shift and Escape', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  const photos = page.locator('figure > button:first-child')
+  const chosen = page.locator('figure > button:first-child[aria-pressed=true]')
+  await page
+    .getByRole('button', { name: /^Select / })
+    .first()
+    .click()
+  await expect(chosen).toHaveCount(1)
+  await photos.nth(2).click({ modifiers: ['Shift'] })
+  await expect(chosen).toHaveCount(3)
+  await photos.nth(1).click()
+  await expect(chosen).toHaveCount(2)
+  await expect(page).toHaveURL(album.path)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Open photo/ })).toHaveCount(3)
+
+  await page.goto('/albums')
+  await page.getByRole('button', { name: `Select ${album.title}` }).click()
+  await page.getByRole('link', { name: album.title }).click()
+  await expect(page).toHaveURL('/albums')
+  await expect(dock(page).getByRole('button', { name: 'Clear selection' })).toHaveCount(0)
+  await page.getByRole('link', { name: album.title }).click()
+  await expect(page).toHaveURL(album.path)
+})
+
 test('quick moves are saved in the order they were made', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)

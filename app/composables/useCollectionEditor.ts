@@ -10,7 +10,6 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
   const { run } = useAdminAction()
   const { finished, add } = useUploads()
 
-  const selected = ref<string[]>([])
   /** The one dialog that is open, with the photos it is about. */
   const dialog = ref<
     { kind: 'photo' | 'addTo' | 'remove' | 'deleteAll'; ids: string[] } | { kind: 'choose' } | null
@@ -18,6 +17,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   const id = computed(() => collection.value?.id ?? '')
   const ids = computed(() => collection.value?.photos.map((photo) => photo.id) ?? [])
+  const { selected, toggle } = useSelection(ids)
 
   // Requests run one after another, so an older order can never overwrite a newer one.
   let queue: Promise<unknown> = Promise.resolve()
@@ -48,12 +48,6 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
   }
 
   watch(() => finished.value[id.value], reload)
-
-  function toggle(photoId: string) {
-    selected.value = selected.value.includes(photoId)
-      ? selected.value.filter((item) => item !== photoId)
-      : [...selected.value, photoId]
-  }
 
   function post(url: string, body: { ids: string[] }) {
     return enqueue(() => run(() => $fetch(url, { method: 'POST', body })))

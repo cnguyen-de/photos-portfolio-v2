@@ -113,7 +113,8 @@
     "dragHint": "Ziehen Sie Fotos, um die Reihenfolge zu ändern.",
     "dragAlbumsHint": "Ziehen Sie Alben, um die Reihenfolge zu ändern.",
     "empty": "Erste Fotos hinzufügen",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "selectHint": "Klicken Sie weitere Fotos an, um sie auch auszuwählen. Mit Umschalt wählen Sie alle dazwischen."
   },
   "stats": {
     "photos": "Fotos",

@@ -113,7 +113,8 @@
     "dragHint": "Kéo ảnh để đổi thứ tự.",
     "dragAlbumsHint": "Kéo tập ảnh để đổi thứ tự.",
     "empty": "Thêm những ảnh đầu tiên",
-    "saved": "Đã lưu"
+    "saved": "Đã lưu",
+    "selectHint": "Bấm vào ảnh khác để chọn thêm. Giữ Shift để chọn cả dãy."
   },
   "stats": {
     "photos": "Ảnh",

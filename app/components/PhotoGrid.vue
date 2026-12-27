@@ -13,6 +13,13 @@ const { tools } = useAdminTools()
 const injected = injectCollectionEditor()
 const editor = computed(() => (props.editable && tools.value ? injected : null))
 
+const selecting = computed(() => !!editor.value?.selected.value.length)
+
+function onPhoto(photo: PhotoDto, event: MouseEvent) {
+  if (editor.value && selecting.value) editor.value.toggle(photo.id, event.shiftKey)
+  else void open(photo.id, thumbnailOf(photo.id))
+}
+
 const ratio = (photo: PhotoDto) => Number((photo.width / photo.height).toFixed(4))
 
 const { tile, tileClass } = useDragOrder((id, onto) =>
@@ -28,7 +35,7 @@ onMounted(() => {
 
 <template>
   <p v-if="editor && photos.length > 1" class="text-muted mb-4 text-base pointer-coarse:hidden">
-    {{ $t('admin.dragHint') }}
+    {{ $t(selecting ? 'admin.selectHint' : 'admin.dragHint') }}
   </p>
   <!-- Every row is filled exactly: widths grow in proportion to the shape of each photo. -->
   <div class="flex flex-wrap gap-2 [--row:clamp(10rem,19vw,15.5rem)] sm:gap-3">
@@ -38,7 +45,7 @@ onMounted(() => {
       class="relative min-w-0"
       :style="{ flex: `${ratio(photo)} 1 calc(${ratio(photo)} * var(--row))` }"
       :class="[
-        { 'outline-ink z-10 outline-6': editor?.selected.value.includes(photo.id) },
+        { 'outline-bloom z-10 outline-4': editor?.selected.value.includes(photo.id) },
         tileClass(photo.id),
       ]"
       v-bind="editor ? tile(photo.id) : {}"
@@ -46,8 +53,11 @@ onMounted(() => {
       <button
         type="button"
         class="block w-full overflow-hidden"
-        :aria-label="$t('photo.open', { n: i + 1 })"
-        @click="open(photo.id, thumbnailOf(photo.id))"
+        :aria-label="
+          selecting ? $t('album.select', { name: photo.name }) : $t('photo.open', { n: i + 1 })
+        "
+        :aria-pressed="selecting ? editor?.selected.value.includes(photo.id) : undefined"
+        @click="onPhoto(photo, $event)"
       >
         <PhotoImage
           :photo="photo"
@@ -63,7 +73,7 @@ onMounted(() => {
           class="absolute top-2 left-2 rounded-lg"
           :aria-pressed="editor.selected.value.includes(photo.id)"
           :aria-label="$t('album.select', { name: photo.name })"
-          @click="editor.toggle(photo.id)"
+          @click="editor.toggle(photo.id, $event.shiftKey)"
         >
           <TileCheck :checked="editor.selected.value.includes(photo.id)" />
         </button>

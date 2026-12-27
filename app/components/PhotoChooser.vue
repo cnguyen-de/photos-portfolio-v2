@@ -83,7 +83,7 @@ onMounted(() =>
             $t('album.select', { name: photo.name || $t('photo.alt', { n: index + 1 }) })
           "
           class="relative aspect-square cursor-pointer bg-paper rounded-md border-4"
-          :class="selected.includes(photo.id) ? 'border-ink' : 'border-transparent'"
+          :class="selected.includes(photo.id) ? 'border-bloom' : 'border-transparent'"
           @click="toggle(photo.id)"
         >
           <img
