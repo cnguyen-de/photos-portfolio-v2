@@ -30,6 +30,27 @@ test('every page answers and keeps the console clean', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+// right after a deploy a browser can ask for a file that has not arrived everywhere yet
+test('a missing app file is not found, and nobody keeps that answer', async ({ request }) => {
+  const missing = await request.get('/_nuxt/missing.js')
+  expect(missing.status()).toBe(404)
+  expect(missing.headers()['cache-control'] ?? '').not.toMatch(/immutable|max-age=[1-9]/)
+  expect((await request.head('/_nuxt/missing.js')).status()).toBe(404)
+  expect((await request.post('/albums')).status()).toBe(405)
+
+  for (const path of ['/', '/albums', '/albums/any-album?photo=1', '/imprint']) {
+    const page = await request.get(path, { headers: { accept: 'text/html' } })
+    expect(page.status(), path).toBe(200)
+    expect(page.headers()['content-type'], path).toContain('text/html')
+    expect(page.headers()['x-frame-options'], path).toBe('DENY')
+    expect(page.headers()['cache-control'] ?? '', path).not.toMatch(/immutable|max-age=[1-9]/)
+    const file = /\/_nuxt\/[\w-]+\.js/.exec(await page.text())![0]
+    const script = await request.get(file)
+    expect(script.headers()['content-type'], path).toContain('javascript')
+    expect(script.headers()['cache-control'], path).toContain('immutable')
+  }
+})
+
 test('unknown pages and albums say so', async ({ page }) => {
   for (const path of ['/nope', '/albums/nope', '/albums/gallery']) {
     await page.goto(path)

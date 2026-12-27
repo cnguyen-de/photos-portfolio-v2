@@ -49,6 +49,12 @@ export default defineNuxtConfig({
     },
     session: { maxAge: 60 * 60 * 24 * 30 },
   },
+  hooks: {
+    // Otherwise missing files of the app never reach server/routes/_nuxt.
+    'nitro:init': (nitro) => {
+      for (const assets of nitro.options.publicAssets) assets.fallthrough = true
+    },
+  },
   routeRules: {
     '/photos-manager/albums/**': { redirect: '/albums/**' },
     '/photos-manager/gallery': { redirect: '/gallery' },
