@@ -8,12 +8,10 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { tools } = useAdminTools()
 const editor = injectCollectionEditor()!
 const { selected, dialog, collection, ids } = editor
 const placeName = usePlaceName()
 
-const dropping = ref(false)
 const showStats = ref(false)
 // new photos always start in an album; the homepage and gallery choose from those
 const uploads = computed(() => collection.value?.kind === 'album')
@@ -60,34 +58,8 @@ const actions = computed<Action[]>(() => {
   ]
 })
 
-const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
-
-function onDragOver(event: DragEvent) {
-  if (!tools.value || !hasFiles(event)) return
-  event.preventDefault()
-  dropping.value = true
-}
-
-function onDragLeave(event: DragEvent) {
-  if (!event.relatedTarget) dropping.value = false
-}
-
-function onDrop(event: DragEvent) {
-  dropping.value = false
-  if (!tools.value || !hasFiles(event)) return
-  event.preventDefault()
-  if (uploads.value) editor.addFiles([...(event.dataTransfer?.files ?? [])])
-}
-
-onMounted(() => {
-  window.addEventListener('dragover', onDragOver)
-  window.addEventListener('dragleave', onDragLeave)
-  window.addEventListener('drop', onDrop)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('dragover', onDragOver)
-  window.removeEventListener('dragleave', onDragLeave)
-  window.removeEventListener('drop', onDrop)
+const { over } = useFileDrop((files) => {
+  if (uploads.value) editor.addFiles(files)
 })
 
 async function onChosen() {
@@ -101,7 +73,7 @@ async function onChosen() {
     <AdminDock :actions="actions" :selected="selected.length" @clear="selected = []" />
 
     <div
-      v-if="dropping"
+      v-if="over"
       class="border-bloom bg-paper/90 pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-3xl border-4 border-dashed p-6 text-center text-2xl font-semibold"
     >
       {{ uploads ? $t('admin.dropHere', { name }) : $t('admin.dropInAlbum') }}

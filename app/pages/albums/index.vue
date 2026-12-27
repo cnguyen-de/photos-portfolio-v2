@@ -63,6 +63,18 @@ async function onDeleted() {
   await refresh()
 }
 
+const { add, finished } = useUploads()
+const albumAt = (element: Element | null) =>
+  element?.closest<HTMLElement>('[data-album]')?.dataset.album
+const { over } = useFileDrop((files, onto) => {
+  const id = albumAt(onto)
+  if (id) add(id, files)
+  else toast(t('admin.dropOnAlbum'))
+})
+const dropAlbum = computed(() => albumAt(over.value))
+// the new photos change the cover and the number below it
+watch(finished, () => refresh(), { deep: true })
+
 const actions = computed<Action[]>(() =>
   selected.value.length
     ? [
@@ -175,10 +187,12 @@ const menuActions = computed<Action[]>(() => {
       <li
         v-for="album of albums"
         :key="album.id"
+        :data-album="album.id"
         class="relative"
         :class="[
           { 'outline-bloom outline-4 outline-offset-6': selected.includes(album.id) },
           tileClass(album.id),
+          { 'outline-bloom outline-4 outline-offset-6 outline-dashed': dropAlbum === album.id },
         ]"
         v-bind="sortable ? tile(album.id) : {}"
         @click.capture="onTile($event, album.id)"
@@ -206,6 +220,12 @@ const menuActions = computed<Action[]>(() => {
       </li>
     </ul>
 
+    <p
+      v-if="over"
+      class="bg-ink text-paper pointer-events-none fixed inset-x-3 top-20 z-40 mx-auto w-fit rounded-2xl px-6 py-4 font-semibold shadow-xl"
+    >
+      {{ $t('admin.dropOnAlbum') }}
+    </p>
     <template v-if="isAdmin">
       <LazyAdminDock :actions="actions" :selected="selected.length" @clear="selected = []" />
       <ActionSheet v-if="menu" :title="menu.title" :actions="menuActions" @close="menu = null">

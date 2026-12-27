@@ -124,7 +124,8 @@
     "look": "Ansehen",
     "selectAlbum": "Ganzes Album auswählen",
     "keepOpen": "Bitte lassen Sie die Seite so lange offen.",
-    "uploaded": "{n} Foto wurde hinzugefügt | {n} Fotos wurden hinzugefügt"
+    "uploaded": "{n} Foto wurde hinzugefügt | {n} Fotos wurden hinzugefügt",
+    "dropOnAlbum": "Legen Sie die Fotos auf einem Album ab, um sie dort hinzuzufügen."
   },
   "stats": {
     "photos": "Fotos",

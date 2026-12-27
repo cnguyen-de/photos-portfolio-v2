@@ -246,6 +246,24 @@ test('an album is edited in the overview without losing typed text', async ({ ad
   await expect(page.getByText('A long story')).toBeVisible()
 })
 
+test('photos are dropped onto an album in the overview', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto('/albums')
+  const card = page.getByRole('link', { name: album.title })
+  await expect(card).toContainText('3 photos')
+  const bytes = [...(await image('#d35400'))]
+  const files = await page.evaluateHandle((content) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([new Uint8Array(content)], 'drop.jpg', { type: 'image/jpeg' }))
+    return transfer
+  }, bytes)
+  await page.locator('h1').dispatchEvent('drop', { dataTransfer: files })
+  await expect(page.getByText('Drop the photos onto an album')).toBeVisible()
+  await card.dispatchEvent('drop', { dataTransfer: files })
+  await expect(page.getByText('1 photo added')).toBeVisible()
+  await expect(card).toContainText('4 photos')
+})
+
 test('photos can start a new album', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)

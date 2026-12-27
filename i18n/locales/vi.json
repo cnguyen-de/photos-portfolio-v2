@@ -124,7 +124,8 @@
     "look": "Xem",
     "selectAlbum": "Chọn cả tập ảnh",
     "keepOpen": "Vui lòng giữ trang này mở cho đến khi xong.",
-    "uploaded": "Đã thêm {n} ảnh | Đã thêm {n} ảnh"
+    "uploaded": "Đã thêm {n} ảnh | Đã thêm {n} ảnh",
+    "dropOnAlbum": "Thả ảnh vào một tập ảnh để thêm vào đó."
   },
   "stats": {
     "photos": "Ảnh",
