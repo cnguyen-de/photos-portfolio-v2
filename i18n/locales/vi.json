@@ -74,7 +74,9 @@
     "add": "Thêm",
     "error": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "notFound": "Không tìm thấy trang",
-    "home": "Về trang chủ"
+    "home": "Về trang chủ",
+    "saving": "Đang lưu…",
+    "deleting": "Đang xóa…"
   },
   "legal": {
     "privacy": "Quyền riêng tư",

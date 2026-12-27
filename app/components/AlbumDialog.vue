@@ -39,24 +39,38 @@ async function save() {
   <BaseDialog
     :title="$t(album ? 'admin.details' : 'album.newAlbum')"
     :locked="changed"
+    :busy="busy"
     @close="emit('close')"
   >
     <form class="space-y-4" @submit.prevent="save">
       <label class="block font-semibold">
         {{ $t('admin.titleLabel') }}
-        <input v-model="title" maxlength="200" required autofocus class="field mt-1 font-normal" />
+        <input
+          v-model="title"
+          :readonly="busy"
+          maxlength="200"
+          required
+          autofocus
+          class="field mt-1 font-normal"
+        />
       </label>
       <label class="block font-semibold">
         {{ $t('admin.textLabel') }}
-        <textarea v-model="description" maxlength="5000" rows="4" class="field mt-1 font-normal" />
+        <textarea
+          v-model="description"
+          :readonly="busy"
+          maxlength="5000"
+          rows="4"
+          class="field mt-1 font-normal"
+        />
       </label>
       <p v-if="failed" role="alert" class="text-bloom font-semibold">{{ $t('common.error') }}</p>
       <div class="flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" @click="emit('close')">
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">
           {{ $t('common.cancel') }}
         </button>
         <button type="submit" :disabled="busy" class="btn btn-primary">
-          {{ $t('common.save') }}
+          {{ $t(busy ? 'common.saving' : 'common.save') }}
         </button>
       </div>
     </form>

@@ -120,7 +120,7 @@ async function onSaved() {
       <AlbumDialog v-if="editing" :album="data" @saved="onSaved" @close="editing = false" />
       <DeleteAlbumsDialog
         v-if="deleting"
-        :ids="[data.id]"
+        :albums="[data]"
         @deleted="navigateTo('/albums')"
         @close="deleting = false"
       />

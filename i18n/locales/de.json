@@ -74,7 +74,9 @@
     "add": "Hinzufügen",
     "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "notFound": "Seite nicht gefunden",
-    "home": "Zur Hauptseite"
+    "home": "Zur Hauptseite",
+    "saving": "Wird gespeichert…",
+    "deleting": "Wird gelöscht…"
   },
   "legal": {
     "privacy": "Datenschutz",

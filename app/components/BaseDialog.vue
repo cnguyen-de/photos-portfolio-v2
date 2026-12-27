@@ -3,6 +3,8 @@ const props = defineProps<{
   title: string
   /** Holds something that would be lost, so only its buttons close it. */
   locked?: boolean
+  /** Something is being saved or deleted. Nothing closes it until that is done. */
+  busy?: boolean
 }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -17,11 +19,11 @@ function onPress(event: PointerEvent) {
 }
 
 function onOutside() {
-  if (pressedOutside && !props.locked) emit('close')
+  if (pressedOutside && !props.locked && !props.busy) emit('close')
 }
 
 function onEscape(event: Event) {
-  if (props.locked) event.preventDefault()
+  if (props.locked || props.busy) event.preventDefault()
 }
 
 onMounted(() => dialog.value?.showModal())
@@ -44,6 +46,7 @@ onBeforeUnmount(() => dialog.value?.close())
         type="button"
         class="btn-icon shrink-0"
         :aria-label="$t('photo.close')"
+        :disabled="busy"
         @click="emit('close')"
       >
         <AppIcon name="close" />

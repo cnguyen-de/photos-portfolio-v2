@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ ids: string[] }>()
+const props = defineProps<{ albums: { id: string; title: string }[] }>()
 const emit = defineEmits<{ deleted: []; close: [] }>()
 
 const { t } = useI18n()
@@ -8,7 +8,10 @@ const { run } = useAdminAction()
 const lost = ref<number>()
 const busy = ref(false)
 
-const post = <T>(url: string) => $fetch<T>(url, { method: 'POST', body: { ids: props.ids } })
+// the list behind the dialog can change while it is open
+const albums = [...props.albums]
+const ids = albums.map((album) => album.id)
+const post = <T>(url: string) => $fetch<T>(url, { method: 'POST', body: { ids } })
 
 onMounted(async () => {
   const ok = await run(async () => {
@@ -22,7 +25,7 @@ async function confirm() {
   const ok = await run(() => post('/api/admin/collections/delete'))
   busy.value = false
   if (!ok) return emit('close')
-  toast(t('album.albumDeleted', props.ids.length))
+  toast(t('album.albumDeleted', ids.length))
   emit('deleted')
 }
 </script>
@@ -30,10 +33,14 @@ async function confirm() {
 <template>
   <ConfirmDialog
     :message="$t('album.confirmDeleteAlbums', ids.length)"
-    :disabled="lost === undefined || busy"
+    :disabled="lost === undefined"
+    :busy="busy"
     @confirm="confirm"
     @close="emit('close')"
   >
+    <ul class="mb-3 max-h-40 overflow-auto text-base font-semibold">
+      <li v-for="album of albums" :key="album.id" class="break-words">{{ album.title }}</li>
+    </ul>
     <p class="mb-6 min-h-12 text-base" :class="{ 'text-bloom font-semibold': lost }" role="status">
       <template v-if="lost !== undefined">{{ $t('album.lostPhotos', lost) }}</template>
     </p>

@@ -74,7 +74,9 @@
     "add": "Add",
     "error": "Something went wrong. Please try again.",
     "notFound": "Page not found",
-    "home": "Back to the homepage"
+    "home": "Back to the homepage",
+    "saving": "Saving…",
+    "deleting": "Deleting…"
   },
   "legal": {
     "privacy": "Privacy",

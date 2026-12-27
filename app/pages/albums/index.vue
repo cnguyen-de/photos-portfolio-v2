@@ -235,7 +235,7 @@ const menuActions = computed<Action[]>(() => {
       </ActionSheet>
       <DeleteAlbumsDialog
         v-if="deleting"
-        :ids="deleting"
+        :albums="(data ?? []).filter((album) => deleting?.includes(album.id))"
         @deleted="onDeleted"
         @close="deleting = null"
       />
