@@ -182,3 +182,48 @@ test('sections fit on small screens and pass the accessibility checks', async ({
     }
   }
 })
+
+test('a section is shared with its own link', async ({ admin, album, page: visitor }) => {
+  const sections: string[] = []
+  for (const [i, title] of ['Spring', 'Winter'].entries()) {
+    const url = `/api/admin/collections/${album.id}/sections`
+    const data = { title, ids: [album.photoIds[i + 1]] }
+    const response = await admin.request.post(url, { data })
+    sections.push(((await response.json()) as { id: string }).id)
+  }
+  await visitor.setViewportSize({ width: 390, height: 600 })
+  await visitor.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await visitor.goto(album.path)
+  await visitor.getByRole('button', { name: 'Share Winter' }).click()
+  await expect(visitor.getByText('Link copied')).toBeVisible()
+  const link = await visitor.evaluate(() => navigator.clipboard.readText())
+  expect(link).toBe(new URL(`${album.path}#section-${sections[1]}`, visitor.url()).href)
+
+  const top = async () => Math.round((await section(visitor, 'Winter').boundingBox())!.y)
+  const atTop = async () => {
+    await expect.poll(top).toBeGreaterThanOrEqual(0)
+    await expect.poll(top).toBeLessThan(200)
+  }
+  await visitor.goto('about:blank')
+  await visitor.goto(link)
+  await atTop()
+
+  // looking at a photo and closing it leaves the page where it was
+  await visitor.mouse.wheel(0, 150)
+  const before = await expect.poll(top).toBeLessThan(60).then(top)
+  // click() would scroll on its own
+  await section(visitor, 'Winter')
+    .getByRole('button', { name: 'Open photo 3' })
+    .dispatchEvent('click')
+  await expect(visitor.getByRole('dialog')).toBeVisible()
+  await visitor.keyboard.press('Escape')
+  await expect(visitor.getByRole('dialog')).toHaveCount(0)
+  await expect(visitor).toHaveURL(link)
+  expect(await top()).toBe(before)
+
+  // an old link with the id of the album works too
+  await visitor.goto('about:blank')
+  await visitor.goto(`/albums/${album.id}#section-${sections[1]}`)
+  await expect(visitor).toHaveURL(link)
+  await atTop()
+})

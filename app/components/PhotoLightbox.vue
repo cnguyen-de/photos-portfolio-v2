@@ -28,7 +28,7 @@ watch(
   }
 )
 
-const withPhoto = (photo?: string) => ({ query: { ...route.query, photo } })
+const withPhoto = (photo?: string) => ({ query: { ...route.query, photo }, hash: route.hash })
 
 /** Goes back if that closes the photo, so that the history does not grow. */
 async function leave() {

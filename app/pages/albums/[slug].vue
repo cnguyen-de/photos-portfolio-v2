@@ -10,7 +10,8 @@ definePageMeta({
     const albums = await $fetch<AlbumSummaryDto[]>('/api/albums').catch(() => [])
     const slug = albums.find((album) => album.id === id)?.slug
     if (slug && slug !== id) {
-      return navigateTo({ path: `/albums/${slug}`, query: to.query }, { replace: true })
+      const { query, hash } = to
+      return navigateTo({ path: `/albums/${slug}`, query, hash }, { replace: true })
     }
   },
 })
@@ -39,7 +40,7 @@ const next = computed(() => {
 })
 
 const share = useShare()
-const shareAlbum = () => share(`${window.location.origin}/albums/${data.value?.slug}`)
+const link = computed(() => `${window.location.origin}/albums/${data.value?.slug}`)
 
 const { isAdmin, tools } = useAdminTools()
 const { toast } = useToast()
@@ -95,7 +96,7 @@ async function onSaved() {
             <AppIcon name="edit" />
           </button>
           <template #actions>
-            <button type="button" class="btn btn-secondary text-base" @click="shareAlbum">
+            <button type="button" class="btn btn-secondary text-base" @click="share(link)">
               <AppIcon name="share" />
               {{ $t('album.share') }}
             </button>
@@ -107,7 +108,7 @@ async function onSaved() {
           :add="tools ? () => editor.pickFiles() : undefined"
         />
         <PhotoGrid v-if="loose.length" :photos="loose" editable />
-        <AlbumSection v-for="item of sections" :key="item.section.id" v-bind="item" />
+        <AlbumSection v-for="item of sections" :key="item.section.id" v-bind="item" :link="link" />
         <PhotoLightbox :photos="data.photos" editable />
       </template>
     </div>

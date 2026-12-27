@@ -66,7 +66,8 @@
     "retryAll": "Try all again",
     "dismissAll": "Dismiss all",
     "share": "Share album",
-    "sort": "Sort albums"
+    "sort": "Sort albums",
+    "shareSection": "Share {name}"
   },
   "common": {
     "save": "Save",

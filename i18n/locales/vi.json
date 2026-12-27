@@ -66,7 +66,8 @@
     "retryAll": "Thử lại tất cả",
     "dismissAll": "Bỏ qua tất cả",
     "share": "Chia sẻ album",
-    "sort": "Sắp xếp album"
+    "sort": "Sắp xếp album",
+    "shareSection": "Chia sẻ {name}"
   },
   "common": {
     "save": "Lưu",

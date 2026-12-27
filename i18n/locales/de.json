@@ -66,7 +66,8 @@
     "retryAll": "Alle erneut versuchen",
     "dismissAll": "Alle schließen",
     "share": "Album teilen",
-    "sort": "Alben sortieren"
+    "sort": "Alben sortieren",
+    "shareSection": "Teilen: {name}"
   },
   "common": {
     "save": "Speichern",

@@ -3,5 +3,7 @@ export function useOpenPhoto() {
   const route = useRoute()
   const router = useRouter()
   return (photo: string, thumbnail?: HTMLElement | null) =>
-    morph(() => router.push({ query: { ...route.query, photo } }), { from: thumbnail })
+    morph(() => router.push({ query: { ...route.query, photo }, hash: route.hash }), {
+      from: thumbnail,
+    })
 }
