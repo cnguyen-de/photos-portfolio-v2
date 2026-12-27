@@ -5,8 +5,10 @@ import {
   countLostPhotos,
   countRemovalLoss,
   createAlbum,
+  createSection,
   deleteAlbums,
   deletePhotos,
+  deleteSection,
   getCollection,
   getLikeNews,
   getPhotoInfo,
@@ -19,8 +21,10 @@ import {
   setAlbumOrder,
   setLike,
   setOrder,
+  setSectionOrder,
   updateAlbum,
   updatePhoto,
+  updateSection,
 } from '../../server/utils/catalog.ts'
 import type { Db } from '../../server/utils/db'
 import { testStore } from './helpers'
@@ -109,6 +113,79 @@ test('a chosen cover stays the cover until it leaves the album', async () => {
   await updateAlbum(db, album.id, { coverId: 'c' })
   await deletePhotos(db, ['c'])
   expect(await cover()).toBe('a')
+})
+
+test('sections divide an album and give its photos back when they go', async () => {
+  const { db } = await testStore()
+  const album = await createAlbum(db, 'Hồ Hoàn Kiếm')
+  await seed(db, ['a', 'b', 'c', 'd', 'e'], album.id)
+  const shown = async () =>
+    (await getCollection(db, album.id))?.photos.map(({ id, sectionId }) => [
+      id,
+      [spring, winter].indexOf(sectionId ?? ''),
+    ])
+  const spring = await createSection(db, album.id, { title: 'Spring', description: 'Mild' }, ['d'])
+  const winter = await createSection(db, album.id, { title: 'Winter', description: '' }, ['e', 'a'])
+  expect((await getCollection(db, album.id))?.sections).toEqual([
+    { id: spring, title: 'Spring', description: 'Mild' },
+    { id: winter, title: 'Winter', description: '' },
+  ])
+  const none = -1
+  const [first, second] = [0, 1]
+  // selected in any order, they keep the order of the page
+  expect(await shown()).toEqual([
+    ['b', none],
+    ['c', none],
+    ['d', first],
+    ['a', second],
+    ['e', second],
+  ])
+  expect((await listAlbums(db))[0]?.coverId).toBe('b')
+
+  await addNewPhoto(db, album.id, { id: 'f', name: 'f', width: 3, height: 2 }, spring)
+  await setOrder(db, album.id, ['c', 'd', 'e', 'b', 'a'], { ids: ['b', 'c'], sectionId: winter })
+  expect(await shown()).toEqual([
+    ['d', first],
+    ['f', first],
+    ['c', second],
+    ['e', second],
+    ['b', second],
+    ['a', second],
+  ])
+  expect((await listAlbums(db))[0]?.coverId).toBe('d')
+
+  await setSectionOrder(db, album.id, [winter])
+  expect((await photoIds(db, album.id))?.join('')).toBe('cebadf')
+  expect((await listAlbums(db))[0]?.coverId).toBe('c')
+  expect(await updateSection(db, spring, { title: 'Early', description: '' })).toBe(true)
+  expect(await deleteSection(db, winter)).toBe(true)
+  expect(await deleteSection(db, winter)).toBe(false)
+  expect(await updateSection(db, winter, { title: 'x', description: '' })).toBe(false)
+  expect(await shown()).toEqual([
+    ['c', none],
+    ['e', none],
+    ['b', none],
+    ['a', none],
+    ['d', first],
+    ['f', first],
+  ])
+  expect(await deleteAlbums(db, [album.id])).toHaveLength(6)
+})
+
+test('photos never land in a section of another album', async () => {
+  const { db } = await testStore()
+  const one = await createAlbum(db, 'One')
+  const two = await createAlbum(db, 'Two')
+  await seed(db, ['a'], one.id)
+  const foreign = await createSection(db, two.id, { title: 'Two', description: '' }, ['a'])
+  await setOrder(db, one.id, ['a'], { ids: ['a'], sectionId: foreign })
+  await addNewPhoto(db, one.id, { id: 'b', name: 'b', width: 3, height: 2 }, foreign)
+  const photos = (await getCollection(db, one.id))?.photos
+  expect(photos?.map(({ id, sectionId }) => [id, sectionId])).toEqual([
+    ['a', null],
+    ['b', null],
+  ])
+  expect((await getCollection(db, two.id))?.photos).toEqual([])
 })
 
 test('the description of a photo is the same everywhere', async () => {

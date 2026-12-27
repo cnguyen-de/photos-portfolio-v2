@@ -133,7 +133,18 @@
     "slideshow": "Trình chiếu trang chủ",
     "nothingToChoose": "Chưa có album nào khác có ảnh.",
     "addText": "Thêm mô tả",
-    "editText": "Sửa mô tả"
+    "editText": "Sửa mô tả",
+    "newSection": "Phần mới",
+    "toSection": "Chuyển sang phần…",
+    "noSection": "Không thuộc phần nào",
+    "movedTo": "Đã chuyển sang {name}",
+    "sectionActions": "Thao tác với {name}",
+    "sectionUp": "Chuyển phần này lên",
+    "sectionDown": "Chuyển phần này xuống",
+    "deleteSection": "Xóa phần này",
+    "confirmDeleteSection": "Xóa phần “{name}”?",
+    "sectionPhotosKept": "Chỉ tên và mô tả bị xóa. Ảnh vẫn ở trong album, phía trên phần đầu tiên.",
+    "sectionDeleted": "Đã xóa phần này"
   },
   "stats": {
     "photos": "Ảnh",
@@ -184,6 +195,7 @@
     "tips": "Mẹo nhỏ",
     "tipDrop": "Trên máy tính, bạn có thể kéo ảnh thả thẳng vào album.",
     "tipSelect": "Đánh dấu các ảnh bạn muốn chọn để đổi thứ tự, thêm vào nơi khác hoặc gỡ cùng lúc.",
-    "tipCover": "Ảnh đầu tiên của album là ảnh bìa. Bạn có thể chọn ảnh khác trong menu của ảnh đó."
+    "tipCover": "Ảnh đầu tiên của album là ảnh bìa. Bạn có thể chọn ảnh khác trong menu của ảnh đó.",
+    "tipSection": "Chia album lớn thành nhiều phần, ví dụ theo mùa. Mỗi phần có tên và mô tả riêng."
   }
 }

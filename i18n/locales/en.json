@@ -133,7 +133,18 @@
     "slideshow": "Homepage slideshow",
     "nothingToChoose": "No other album has photos yet.",
     "addText": "Add description",
-    "editText": "Edit description"
+    "editText": "Edit description",
+    "newSection": "New section",
+    "toSection": "Move to section …",
+    "noSection": "No section",
+    "movedTo": "Moved to {name}",
+    "sectionActions": "Actions for {name}",
+    "sectionUp": "Move section up",
+    "sectionDown": "Move section down",
+    "deleteSection": "Delete section",
+    "confirmDeleteSection": "Delete the section “{name}”?",
+    "sectionPhotosKept": "Only its title and text are deleted. The photos stay in the album, above the first section.",
+    "sectionDeleted": "Section deleted"
   },
   "stats": {
     "photos": "Photos",
@@ -184,6 +195,7 @@
     "tips": "Good to know",
     "tipDrop": "On a computer you can drop photos straight onto an album.",
     "tipSelect": "Tick a photo to select several and move, add or remove them together.",
-    "tipCover": "The first photo of an album is its cover, until you choose another one in its menu."
+    "tipCover": "The first photo of an album is its cover, until you choose another one in its menu.",
+    "tipSection": "Divide a large album into sections, such as the seasons. Each has its own title and text."
   }
 }

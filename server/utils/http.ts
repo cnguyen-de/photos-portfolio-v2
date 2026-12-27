@@ -4,7 +4,17 @@ import { z } from 'zod'
 const VISITOR_COOKIE = 'visitor'
 const uuid = z.uuid()
 
-export const idsBody = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(10_000) })
+export const idList = z.array(z.string().min(1).max(100)).max(10_000)
+export const idsBody = z.object({ ids: idList.min(1) })
+
+/** The texts of an album or a section. */
+export const textBody = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000),
+})
+export const newTextBody = textBody.extend({
+  description: textBody.shape.description.default(''),
+})
 
 export const notFound = () => createError({ statusCode: 404, statusMessage: 'Not found' })
 

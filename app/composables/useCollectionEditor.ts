@@ -12,8 +12,11 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   /** The one dialog that is open, with the photos it is about. */
   const dialog = ref<
-    | { kind: 'photo' | 'describe' | 'addTo' | 'remove' | 'deleteAll'; ids: string[] }
-    | { kind: 'choose' }
+    | {
+        kind: 'photo' | 'describe' | 'addTo' | 'toSection' | 'newSection' | 'remove' | 'deleteAll'
+        ids: string[]
+      }
+    | { kind: 'choose'; sectionId?: string }
     | null
   >(null)
 
@@ -51,29 +54,96 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   watch(() => finished.value[id.value], reload)
 
-  function post(url: string, body: { ids: string[] }) {
+  function post(url: string, body: Record<string, unknown>) {
     return enqueue(() => run(() => $fetch(url, { method: 'POST', body })))
   }
 
-  async function setOrder(order: string[]) {
+  const photoOf = (photoId: string) =>
+    collection.value?.photos.find((photo) => photo.id === photoId)
+  const sectionOf = (photoId: string) => photoOf(photoId)?.sectionId ?? null
+  /** The photos of the section that a photo is in, or all that are in none. */
+  const around = (photoId: string) => {
+    const sectionId = sectionOf(photoId)
+    return ids.value.filter((item) => sectionOf(item) === sectionId)
+  }
+
+  /** Changes the order, and with `into` also the section of the moving photos. */
+  async function setOrder(order: string[], into?: { ids: string[]; sectionId: string | null }) {
     const current = collection.value
     if (!current) return false
+    const move = into?.ids.some((item) => sectionOf(item) !== into.sectionId) ? into : undefined
+    for (const item of move?.ids ?? []) photoOf(item)!.sectionId = move!.sectionId
     const byId = new Map(current.photos.map((photo) => [photo.id, photo]))
-    collection.value = { ...current, photos: order.flatMap((item) => byId.get(item) ?? []) }
+    const photos = bySection(
+      order.flatMap((item) => byId.get(item) ?? []),
+      current.sections
+    )
+    collection.value = { ...current, photos }
     edits++
-    const ok = await post(`/api/admin/collections/${id.value}/order`, { ids: order })
+    const ok = await post(`/api/admin/collections/${id.value}/order`, { ids: ids.value, move })
     if (!ok) await reload()
     return ok
   }
 
+  /** `index` counts within the section of the photo. */
   function moveTo(photoId: string, index: number) {
-    return setOrder(moveItem(ids.value, photoId, index))
+    const near = around(photoId)
+    const others = ids.value.filter((item) => !near.includes(item))
+    return setOrder([...moveItem(near, photoId, index), ...others])
   }
 
-  /** Moves photos next to another one, all of them if several are selected. */
-  function moveNextTo(photoIds: string[], onto: string, behind = false) {
-    return setOrder(moveItems(ids.value, photoIds, onto, behind))
+  /** Moves photos next to another one and into its section, all of them if several are selected. */
+  async function moveNextTo(photoIds: string[], onto: string, behind = false) {
+    if (photoIds.includes(onto)) return
+    const order = moveItems(ids.value, photoIds, onto, behind)
+    await setOrder(order, { ids: photoIds, sectionId: sectionOf(onto) })
   }
+
+  /** Moves photos to the end of a section, or behind the photos without one. */
+  async function moveToSection(photoIds: string[], sectionId: string | null) {
+    const moving = ids.value.filter((item) => photoIds.includes(item))
+    const others = ids.value.filter((item) => !photoIds.includes(item))
+    if (!(await setOrder([...others, ...moving], { ids: moving, sectionId }))) return
+    selected.value = []
+    const section = collection.value?.sections.find((item) => item.id === sectionId)
+    toast(section ? t('admin.movedTo', { name: section.title }) : t('admin.saved'))
+  }
+
+  async function moveSection(sectionId: string, index: number) {
+    const current = collection.value
+    if (!current) return
+    const order = moveItem(
+      current.sections.map((section) => section.id),
+      sectionId,
+      index
+    )
+    const sections = order.map((item) => current.sections.find((section) => section.id === item)!)
+    collection.value = { ...current, sections, photos: bySection(current.photos, sections) }
+    edits++
+    const ok = await post(`/api/admin/collections/${id.value}/sections/order`, { ids: order })
+    if (!ok) await reload()
+  }
+
+  async function deleteSection(sectionId: string) {
+    const url = `/api/admin/sections/${sectionId}`
+    if (!(await enqueue(() => run(() => $fetch(url, { method: 'DELETE' }))))) return
+    if (await reload()) toast(t('admin.sectionDeleted'))
+  }
+
+  /** Dragging one of the selected photos takes the others along. */
+  const together = (photoId: string) =>
+    selected.value.includes(photoId) ? selected.value : [photoId]
+  // one for the whole page, so that photos can be dragged from one section into another
+  const drag = useDragOrder(
+    ids,
+    (photoId, onto, behind) => moveNextTo(together(photoId), onto, behind),
+    {
+      takes: (photoId, sectionId) => sectionOf(photoId) !== sectionId,
+      move: (photoId, sectionId) => moveToSection(together(photoId), sectionId),
+    }
+  )
+  const isDragged = (photoId: string) =>
+    !!drag.dragged.value && together(drag.dragged.value).includes(photoId)
 
   async function toFront(photoIds: string[]) {
     if (!(await setOrder([...new Set([...photoIds, ...ids.value])]))) return
@@ -97,12 +167,12 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     await reload()
   }
 
-  function pickFiles() {
+  function pickFiles(sectionId?: string) {
     const input = document.createElement('input')
     input.type = 'file'
     input.multiple = true
     input.accept = UPLOAD_TYPES.join()
-    input.onchange = () => add(id.value, input.files ?? [])
+    input.onchange = () => add(id.value, input.files ?? [], sectionId)
     input.click()
   }
 
@@ -115,6 +185,13 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     toggle,
     moveTo,
     moveNextTo,
+    moveToSection,
+    moveSection,
+    deleteSection,
+    sectionOf,
+    around,
+    drag,
+    isDragged,
     toFront,
     useAsCover,
     pickFiles,

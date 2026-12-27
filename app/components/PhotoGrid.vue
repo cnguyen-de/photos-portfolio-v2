@@ -3,6 +3,8 @@ import type { PhotoDto } from '#shared/types/api'
 
 const props = defineProps<{
   photos: PhotoDto[]
+  /** How many photos of the page come before these. */
+  start?: number
   editable?: boolean
   /** Names and links the albums of each photo below it. */
   linkAlbums?: boolean
@@ -22,17 +24,6 @@ function onPhoto(photo: PhotoDto, event: MouseEvent) {
 
 const ratio = (photo: PhotoDto) => Number((photo.width / photo.height).toFixed(4))
 
-/** Dragging one of the selected photos takes the others along. */
-const together = (id: string) => {
-  const chosen = editor.value?.selected.value ?? []
-  return chosen.includes(id) ? chosen : [id]
-}
-
-const { tile, tileClass, dragged } = useDragOrder(
-  computed(() => props.photos.map((photo) => photo.id)),
-  (id, onto, behind) => editor.value?.moveNextTo(together(id), onto, behind)
-)
-
 // the cover of the album card that led here grows into this photo
 onMounted(() => {
   const cover = morphingCover()
@@ -42,7 +33,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <p v-if="editor && photos.length > 1" class="text-muted mb-4 text-base pointer-coarse:hidden">
+  <p
+    v-if="editor && !start && editor.ids.value.length > 1"
+    class="text-muted mb-4 text-base pointer-coarse:hidden"
+  >
     {{ $t(selecting ? 'admin.selectHint' : 'admin.dragHint') }}
   </p>
   <!-- Every row is filled exactly: widths grow in proportion to the shape of each photo. -->
@@ -54,17 +48,19 @@ onMounted(() => {
       :style="{ flex: `${ratio(photo)} 1 calc(${ratio(photo)} * var(--row))` }"
       :class="[
         { 'outline-bloom z-10 outline-4': editor?.selected.value.includes(photo.id) },
-        tileClass(photo.id),
-        { 'opacity-40': dragged && together(dragged).includes(photo.id) },
+        editor?.drag.tileClass(photo.id),
+        { 'opacity-40': editor?.isDragged(photo.id) },
       ]"
-      v-bind="editor ? tile(photo.id) : {}"
+      v-bind="editor ? editor.drag.tile(photo.id) : {}"
     >
       <div class="relative">
         <button
           type="button"
           class="block w-full overflow-hidden"
           :aria-label="
-            selecting ? $t('album.select', { name: photo.name }) : $t('photo.open', { n: i + 1 })
+            selecting
+              ? $t('album.select', { name: photo.name })
+              : $t('photo.open', { n: (start ?? 0) + i + 1 })
           "
           :aria-pressed="selecting ? editor?.selected.value.includes(photo.id) : undefined"
           @click="onPhoto(photo, $event)"

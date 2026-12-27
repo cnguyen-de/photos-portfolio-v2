@@ -34,6 +34,22 @@ export const collections = sqliteTable(
   (t) => [uniqueIndex('collections_slug').on(t.slug)]
 )
 
+/** Parts of an album, each with its own title and text. */
+export const sections = sqliteTable(
+  'sections',
+  {
+    id: text('id').primaryKey(),
+    collectionId: text('collection_id')
+      .notNull()
+      .references(() => collections.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    /** Place in the album. */
+    position: integer('position').notNull(),
+  },
+  (t) => [index('sections_collection').on(t.collectionId)]
+)
+
 export const collectionPhotos = sqliteTable(
   'collection_photos',
   {
@@ -43,11 +59,15 @@ export const collectionPhotos = sqliteTable(
     photoId: text('photo_id')
       .notNull()
       .references(() => photos.id, { onDelete: 'cascade' }),
+    /** Photos without a section come before all sections. */
+    sectionId: text('section_id').references(() => sections.id, { onDelete: 'set null' }),
+    /** Place within the section. */
     position: integer('position').notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.collectionId, t.photoId] }),
     index('collection_photos_photo').on(t.photoId),
+    index('collection_photos_section').on(t.sectionId),
   ]
 )
 

@@ -41,6 +41,17 @@ const next = computed(() => {
 const { isAdmin, tools } = useAdminTools()
 const { toast } = useToast()
 const editor = useCollectionEditor(data)
+/** The photos without a section, which come first. */
+const loose = computed(() => data.value?.photos.filter((photo) => !photo.sectionId) ?? [])
+const sections = computed(() => {
+  const { sections: all = [], photos = [] } = data.value ?? {}
+  return all
+    .map((section) => {
+      const own = photos.filter((photo) => photo.sectionId === section.id)
+      return { section, photos: own, start: own[0] ? photos.indexOf(own[0]) : 0 }
+    })
+    .filter((item) => tools.value || item.photos.length)
+})
 const editing = ref(false)
 const deleting = ref(false)
 
@@ -87,11 +98,12 @@ async function onSaved() {
           </button>
         </CollectionHeader>
         <EmptyCollection
-          v-if="!data.photos.length"
+          v-if="!data.photos.length && !sections.length"
           :text="$t(tools ? 'admin.hiddenAlbum' : 'album.empty')"
-          :add="tools ? editor.pickFiles : undefined"
+          :add="tools ? () => editor.pickFiles() : undefined"
         />
-        <PhotoGrid v-else :photos="data.photos" editable />
+        <PhotoGrid v-if="loose.length" :photos="loose" editable />
+        <AlbumSection v-for="item of sections" :key="item.section.id" v-bind="item" />
         <PhotoLightbox :photos="data.photos" editable />
       </template>
     </div>

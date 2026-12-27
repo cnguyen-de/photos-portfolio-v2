@@ -14,7 +14,7 @@ afterAll(dispose)
 const files = (await readdir('drizzle')).filter((name) => name.endsWith('.sql')).toSorted()
 const migrations = await Promise.all(files.map((name) => readFile(`drizzle/${name}`, 'utf8')))
 const statements = migrations.flatMap((text) => text.split('--> statement-breakpoint'))
-const tables = ['admin_reads', 'likes', 'collection_photos', 'photos', 'collections']
+const tables = ['admin_reads', 'likes', 'collection_photos', 'sections', 'photos', 'collections']
 
 export const storedFiles = async () =>
   (await env.PHOTOS.list()).objects.map((object) => object.key).toSorted()

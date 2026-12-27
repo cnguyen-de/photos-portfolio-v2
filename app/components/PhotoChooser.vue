@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AlbumSummaryDto, CollectionDto, PhotoDto } from '#shared/types/api'
 
-const props = defineProps<{ collectionId: string }>()
+const props = defineProps<{ collectionId: string; sectionId?: string }>()
 const emit = defineEmits<{ close: []; added: [] }>()
 
 const { run } = useAdminAction()
@@ -54,7 +54,7 @@ async function add() {
   const ok = await attempt(() =>
     $fetch(`/api/admin/collections/${props.collectionId}/photos`, {
       method: 'POST',
-      body: { ids: selected.value },
+      body: { ids: selected.value, sectionId: props.sectionId },
     })
   )
   adding.value = false

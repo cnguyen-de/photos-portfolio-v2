@@ -8,6 +8,7 @@ type UploadState =
 export interface Upload {
   id: number
   collectionId: string
+  sectionId?: string
   file: File
   state: UploadState
 }
@@ -60,7 +61,8 @@ export function useUploads() {
     const xhr = new XMLHttpRequest()
     const collection = encodeURIComponent(upload.collectionId)
     const name = encodeURIComponent(upload.file.name.slice(0, 300))
-    xhr.open('POST', `/api/admin/collections/${collection}/upload?name=${name}`)
+    const section = upload.sectionId ? `&section=${upload.sectionId}` : ''
+    xhr.open('POST', `/api/admin/collections/${collection}/upload?name=${name}${section}`)
     xhr.setRequestHeader('content-type', 'application/octet-stream')
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return
@@ -96,11 +98,11 @@ export function useUploads() {
     }
   }
 
-  function add(collectionId: string, files: Iterable<File>) {
+  function add(collectionId: string, files: Iterable<File>, sectionId?: string) {
     for (const file of files) {
       const reason = refuse(file)
       const state: UploadState = reason ? { status: 'failed', reason } : { status: 'queued' }
-      uploads.value.push({ id: ++nextId, collectionId, file, state })
+      uploads.value.push({ id: ++nextId, collectionId, sectionId, file, state })
     }
     pump()
   }

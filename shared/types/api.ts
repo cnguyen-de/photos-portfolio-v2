@@ -13,6 +13,12 @@ export interface PhotoDto {
   albums: { slug: string; title: string }[]
 }
 
+export interface SectionDto {
+  id: string
+  title: string
+  description: string
+}
+
 export interface CollectionDto {
   id: string
   slug: string
@@ -21,7 +27,10 @@ export interface CollectionDto {
   description: string
   /** The photo that was chosen as the cover. Without one the first photo is the cover. */
   coverId: string | null
-  photos: PhotoDto[]
+  /** Parts of an album, in their order. The homepage and gallery have none. */
+  sections: SectionDto[]
+  /** In the order on the page: first those without a section, then section by section. */
+  photos: (PhotoDto & { sectionId: string | null })[]
 }
 
 export interface AlbumSummaryDto {

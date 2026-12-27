@@ -12,7 +12,9 @@ const info = ref<PhotoInfoDto>()
 const photo = computed(() =>
   editor.collection.value?.photos.find((item) => item.id === props.photoId)
 )
-const index = computed(() => editor.ids.value.indexOf(props.photoId))
+/** The photos it can change places with. */
+const near = computed(() => editor.around(props.photoId))
+const index = computed(() => near.value.indexOf(props.photoId))
 const placeName = usePlaceName()
 const places = computed(() => info.value?.usedIn.map(placeName).join(', '))
 const addedAt = computed(
@@ -40,7 +42,7 @@ const actions = computed<Action[]>(() => {
     run: () => (editor.dialog.value = { kind: 'describe', ids }),
   })
   const isFirst = at <= 0
-  const isLast = at >= editor.ids.value.length - 1
+  const isLast = at >= near.value.length - 1
   list.push(
     {
       label: t('admin.earlier'),
@@ -66,7 +68,7 @@ const actions = computed<Action[]>(() => {
       label: t('admin.last'),
       icon: 'last',
       disabled: isLast,
-      run: () => editor.moveTo(props.photoId, editor.ids.value.length - 1),
+      run: () => editor.moveTo(props.photoId, near.value.length - 1),
     }
   )
   if (collection?.kind === 'album') {
@@ -75,6 +77,11 @@ const actions = computed<Action[]>(() => {
       icon: 'star',
       disabled: props.photoId === (collection.coverId ?? editor.ids.value[0]),
       run: () => editor.useAsCover(props.photoId),
+    })
+    list.push({
+      label: t('admin.toSection'),
+      icon: 'section',
+      run: () => (editor.dialog.value = { kind: 'toSection', ids }),
     })
   }
   return [
@@ -117,7 +124,7 @@ onMounted(async () => {
       <div class="text-muted min-h-24 min-w-0">
         <p class="text-ink font-semibold">♥ {{ photo.likes }} · {{ addedAt }}</p>
         <p role="status">
-          {{ $t('admin.position', { n: index + 1, total: editor.ids.value.length }) }}
+          {{ $t('admin.position', { n: index + 1, total: near.length }) }}
         </p>
         <p v-if="places" class="break-words">{{ $t('admin.usedIn', { places }) }}</p>
       </div>

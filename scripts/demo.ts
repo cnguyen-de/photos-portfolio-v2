@@ -11,8 +11,16 @@ const STORAGE = ['--local', '--persist-to', '.wrangler/demo']
 const WRANGLER = 'node_modules/.bin/wrangler'
 const EMAIL = 'admin@example.com'
 
+interface Album {
+  title: string
+  text: string
+  ids: number[]
+  /** Parts of the album, with some of its photos. */
+  sections?: Omit<Album, 'sections'>[]
+}
+
 // Numbers are photo ids on picsum.photos (free Unsplash photos).
-const ALBUMS = [
+const ALBUMS: Album[] = [
   {
     title: 'Hoa mùa xuân',
     text: 'Hoa đào, hoa sen và những bông hoa dại.',
@@ -28,6 +36,10 @@ const ALBUMS = [
     title: 'Phố cổ',
     text: 'Đi dạo qua những thành phố cũ.',
     ids: [164, 308, 257, 49, 299, 318, 57, 238, 122],
+    sections: [
+      { title: 'Buổi sáng', text: 'Phố còn vắng, nắng vừa lên.', ids: [257, 49, 299] },
+      { title: 'Buổi tối', text: '', ids: [238, 122] },
+    ],
   },
   { title: 'Trà và cà phê', text: 'Một buổi sáng yên tĩnh.', ids: [225, 63, 326, 312, 42, 102] },
   {
@@ -108,6 +120,10 @@ async function fill() {
     }
     const ids = album.ids.map((photo) => stored.get(photo)!)
     if (ids.length) await api(`/${id}/order`, cookie, { ids })
+    for (const { title, text, ids: own } of album.sections ?? []) {
+      const body = { title, description: text, ids: own.map((photo) => stored.get(photo)!) }
+      await api(`/${id}/sections`, cookie, body)
+    }
   }
   const pick = (photos: number[]) => ({ ids: photos.map((photo) => stored.get(photo)!) })
   for (const [id, photos] of [

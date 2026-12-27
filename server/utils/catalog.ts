@@ -11,7 +11,7 @@ import type {
   StatsDto,
 } from '../../shared/types/api.ts'
 import { slugify } from '../../shared/utils/slug.ts'
-import { adminReads, collectionPhotos, collections, likes, photos } from '../db/schema.ts'
+import { adminReads, collectionPhotos, collections, likes, photos, sections } from '../db/schema.ts'
 import type { Db } from './db.ts'
 
 const NO_VISITOR = ''
@@ -54,14 +54,21 @@ export async function getCollection(
   visitorId = NO_VISITOR
 ): Promise<CollectionDto | null> {
   const id = sql`(select id from collections where id = ${idOrSlug} or slug = ${idOrSlug} order by id = ${idOrSlug} desc limit 1)`
-  const [[collection], items] = await db.batch([
+  const [[collection], parts, items] = await db.batch([
     db.select().from(collections).where(eq(collections.id, id)),
     db
-      .select(photoColumns(visitorId))
+      .select({ id: sections.id, title: sections.title, description: sections.description })
+      .from(sections)
+      .where(eq(sections.collectionId, id))
+      .orderBy(asc(sections.position)),
+    db
+      .select({ ...photoColumns(visitorId), sectionId: collectionPhotos.sectionId })
       .from(collectionPhotos)
       .innerJoin(photos, eq(photos.id, collectionPhotos.photoId))
+      .leftJoin(sections, eq(sections.id, collectionPhotos.sectionId))
       .where(eq(collectionPhotos.collectionId, id))
-      .orderBy(asc(collectionPhotos.position)),
+      // nothing sorts before every number, so photos without a section come first
+      .orderBy(asc(sections.position), asc(collectionPhotos.position)),
   ])
   if (!collection) return null
   const { kind, title, description, slug, coverId } = collection
@@ -72,7 +79,8 @@ export async function getCollection(
     title,
     description,
     coverId: items.some((photo) => photo.id === coverId) ? coverId : null,
-    photos: items satisfies PhotoDto[],
+    sections: parts,
+    photos: items,
   }
 }
 
@@ -89,7 +97,7 @@ export async function listAlbums(db: Db): Promise<AlbumSummaryDto[]> {
     .from(collections)
     .leftJoin(
       photos,
-      sql`${photos.id} = (select ${collectionPhotos.photoId} from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id} order by ${collectionPhotos.photoId} = ${collections.coverId} desc, ${collectionPhotos.position} limit 1)`
+      sql`${photos.id} = (select ${collectionPhotos.photoId} from ${collectionPhotos} left join ${sections} on ${sections.id} = ${collectionPhotos.sectionId} where ${collectionPhotos.collectionId} = ${collections.id} order by ${collectionPhotos.photoId} = ${collections.coverId} desc, ${sections.position}, ${collectionPhotos.position} limit 1)`
     )
     .where(eq(collections.kind, 'album'))
     .orderBy(asc(collections.position), asc(collections.createdAt), asc(collections.id))
@@ -139,12 +147,21 @@ type NewPhoto = Omit<typeof photos.$inferInsert, 'createdAt'>
 const insertPhoto = (db: Db, photo: NewPhoto) =>
   db.insert(photos).values({ ...photo, createdAt: Date.now() })
 
-const appendPhotos = (db: Db, collectionId: string, photoIds: string[]) =>
+/** Nothing if the section is gone or belongs to another album. */
+const sectionIn = (collectionId: string, sectionId: string | null) =>
+  sql`(select id from sections where id = ${sectionId} and collection_id = ${collectionId})`
+
+const appendPhotos = (
+  db: Db,
+  collectionId: string,
+  photoIds: string[],
+  sectionId: string | null = null
+) =>
   db
     .insert(collectionPhotos)
     .select(
       sql`
-        select ${collectionId}, photos.id, min(wanted.key) + 1 +
+        select ${collectionId}, photos.id, ${sectionIn(collectionId, sectionId)}, min(wanted.key) + 1 +
           (select coalesce(max(position), -1) from collection_photos where collection_id = ${collectionId})
         from json_each(${JSON.stringify(photoIds)}) as wanted
         join photos on photos.id = wanted.value
@@ -153,30 +170,130 @@ const appendPhotos = (db: Db, collectionId: string, photoIds: string[]) =>
     .onConflictDoNothing()
 
 /** Appends photos to a collection. Photos already in it keep their place. */
-export async function addPhotos(db: Db, collectionId: string, photoIds: string[]) {
-  await appendPhotos(db, collectionId, photoIds)
+export async function addPhotos(
+  db: Db,
+  collectionId: string,
+  photoIds: string[],
+  sectionId?: string
+) {
+  await appendPhotos(db, collectionId, photoIds, sectionId)
 }
 
-export async function addNewPhoto(db: Db, collectionId: string, photo: NewPhoto) {
-  await db.batch([insertPhoto(db, photo), appendPhotos(db, collectionId, [photo.id])])
+export async function addNewPhoto(
+  db: Db,
+  collectionId: string,
+  photo: NewPhoto,
+  sectionId?: string
+) {
+  await db.batch([insertPhoto(db, photo), appendPhotos(db, collectionId, [photo.id], sectionId)])
 }
 
-/** Puts the given photos in this order. Photos the caller did not know about follow at the end. */
-export async function setOrder(db: Db, collectionId: string, photoIds: string[]) {
+/** Numbers the photos of a collection section by section, the given ones first and in this order. */
+const arrangePhotos = (db: Db, collectionId: string, photoIds: string[] = []) =>
+  db
+    .update(collectionPhotos)
+    .set({ position: sql`arranged.position` })
+    .from(
+      sql`(
+        select member.photo_id,
+          row_number() over (
+            order by section.position, wanted.place is null, wanted.place, member.position
+          ) - 1 as position
+        from collection_photos as member
+        left join sections as section on section.id = member.section_id
+        left join (
+          select value as photo_id, min(key) as place
+          from json_each(${JSON.stringify(photoIds)}) group by value
+        ) as wanted on wanted.photo_id = member.photo_id
+        where member.collection_id = ${collectionId}
+      ) as arranged`
+    )
+    .where(
+      and(
+        eq(collectionPhotos.collectionId, collectionId),
+        sql`${collectionPhotos.photoId} = arranged.photo_id`
+      )
+    )
+
+const putInSection = (db: Db, collectionId: string, photoIds: string[], sectionId: string | null) =>
+  db
+    .update(collectionPhotos)
+    .set({ sectionId: sectionIn(collectionId, sectionId) })
+    .where(
+      and(
+        eq(collectionPhotos.collectionId, collectionId),
+        inArray(collectionPhotos.photoId, listed(photoIds))
+      )
+    )
+
+/**
+ * Puts the given photos in this order. Photos the caller did not know about follow at the end of
+ * their section. `move` first puts some of the photos into another section, or into none.
+ */
+export async function setOrder(
+  db: Db,
+  collectionId: string,
+  photoIds: string[],
+  move: { ids: string[]; sectionId: string | null } = { ids: [], sectionId: null }
+) {
+  await db.batch([
+    putInSection(db, collectionId, move.ids, move.sectionId),
+    arrangePhotos(db, collectionId, photoIds),
+  ])
+}
+
+interface Texts {
+  title: string
+  description: string
+}
+
+/** Adds a section at the end of an album, with photos that are in the album already. */
+export async function createSection(
+  db: Db,
+  collectionId: string,
+  text: Texts,
+  photoIds: string[] = []
+) {
+  const id = crypto.randomUUID() as string
+  const position = sql`(select coalesce(max(position), 0) + 1 from sections where collection_id = ${collectionId})`
+  await db.batch([
+    // while the photos still have their old sections, to keep them in the order on the page
+    arrangePhotos(db, collectionId),
+    db.insert(sections).values({ id, collectionId, ...text, position }),
+    putInSection(db, collectionId, photoIds, id),
+    arrangePhotos(db, collectionId),
+  ])
+  return id
+}
+
+export async function updateSection(db: Db, id: string, text: Texts) {
+  return (await db.update(sections).set(text).where(eq(sections.id, id))).meta.changes > 0
+}
+
+/** The photos stay in the album, behind the others that have no section. */
+export async function deleteSection(db: Db, id: string) {
+  const where = eq(sections.id, id)
+  const section = await db.select().from(sections).where(where).get()
+  if (!section) return false
+  await db.batch([arrangePhotos(db, section.collectionId), db.delete(sections).where(where)])
+  return true
+}
+
+/** Puts the sections in this order. Sections the caller did not know about follow at the end. */
+export async function setSectionOrder(db: Db, collectionId: string, ids: string[]) {
   await db.run(sql`
-    update collection_photos set position = arranged.position
+    update sections set position = arranged.position
     from (
-      select member.photo_id,
-        row_number() over (order by wanted.place is null, wanted.place, member.position) - 1 as position
-      from collection_photos as member
+      select section.id,
+        row_number() over (order by wanted.place is null, wanted.place, section.position) as position
+      from sections as section
       left join (
-        select value as photo_id, min(key) as place
-        from json_each(${JSON.stringify(photoIds)}) group by value
-      ) as wanted on wanted.photo_id = member.photo_id
-      where member.collection_id = ${collectionId}
+        select value as id, min(key) as place
+        from json_each(${JSON.stringify(ids)}) group by value
+      ) as wanted on wanted.id = section.id
+      where section.collection_id = ${collectionId}
     ) as arranged
-    where collection_photos.collection_id = ${collectionId}
-      and collection_photos.photo_id = arranged.photo_id`)
+    where sections.id = arranged.id`)
 }
 
 /** Puts the albums in this order. Albums the caller did not know about follow at the end. */

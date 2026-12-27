@@ -43,6 +43,13 @@
       "when": 1798376448657,
       "tag": "0005_photo_descriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798376608162,
+      "tag": "0006_album_sections",
+      "breakpoints": true
     }
   ]
 }

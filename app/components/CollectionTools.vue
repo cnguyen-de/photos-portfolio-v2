@@ -14,7 +14,7 @@ const placeName = usePlaceName()
 
 const showStats = ref(false)
 // new photos always start in an album; the homepage and gallery choose from those
-const uploads = computed(() => collection.value?.kind === 'album')
+const isAlbum = computed(() => collection.value?.kind === 'album')
 const name = computed(() => (collection.value ? placeName(collection.value) : ''))
 
 const actions = computed<Action[]>(() => {
@@ -26,7 +26,21 @@ const actions = computed<Action[]>(() => {
         icon: 'folder',
         run: () => (dialog.value = { kind: 'addTo', ids: chosen }),
       },
-      { label: t('admin.showFirst'), icon: 'star', run: () => editor.toFront(chosen) },
+      ...(isAlbum.value
+        ? [
+            {
+              label: t('admin.toSection'),
+              icon: 'section' as const,
+              run: () => (dialog.value = { kind: 'toSection', ids: chosen }),
+            },
+          ]
+        : []),
+      {
+        label: t('admin.showFirst'),
+        icon: 'first',
+        inMenu: isAlbum.value,
+        run: () => editor.toFront(chosen),
+      },
       {
         label: t('admin.selectAll'),
         icon: 'check',
@@ -41,8 +55,8 @@ const actions = computed<Action[]>(() => {
     ]
   }
   return [
-    ...(uploads.value
-      ? [{ label: t('admin.addPhotos'), icon: 'plus' as const, run: editor.pickFiles }]
+    ...(isAlbum.value
+      ? [{ label: t('admin.addPhotos'), icon: 'plus' as const, run: () => editor.pickFiles() }]
       : []),
     ...(props.overview
       ? []
@@ -53,13 +67,22 @@ const actions = computed<Action[]>(() => {
             run: () => (dialog.value = { kind: 'choose' }),
           },
         ]),
+    ...(isAlbum.value
+      ? [
+          {
+            label: t('admin.newSection'),
+            icon: 'section' as const,
+            run: () => (dialog.value = { kind: 'newSection', ids: [] }),
+          },
+        ]
+      : []),
     ...(props.actions ?? []),
     { label: t('admin.stats'), icon: 'chart', inMenu: true, run: () => (showStats.value = true) },
   ]
 })
 
 const { over } = useFileDrop((files) => {
-  if (uploads.value) editor.addFiles(files)
+  if (isAlbum.value) editor.addFiles(files)
 })
 
 async function onChosen() {
@@ -76,7 +99,7 @@ async function onChosen() {
       v-if="over"
       class="border-bloom bg-paper/90 pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-3xl border-4 border-dashed p-6 text-center text-2xl font-semibold"
     >
-      {{ uploads ? $t('admin.dropHere', { name }) : $t('admin.dropInAlbum') }}
+      {{ isAlbum ? $t('admin.dropHere', { name }) : $t('admin.dropInAlbum') }}
     </div>
 
     <StatsDialog v-if="showStats" @close="showStats = false" />
@@ -84,6 +107,7 @@ async function onChosen() {
       <PhotoChooser
         v-if="dialog.kind === 'choose'"
         :collection-id="collection?.id ?? ''"
+        :section-id="dialog.sectionId"
         @added="onChosen"
         @close="dialog = null"
       />
@@ -98,6 +122,16 @@ async function onChosen() {
         @close="dialog = null"
       />
       <AddToDialog v-else-if="dialog.kind === 'addTo'" :ids="dialog.ids" @close="dialog = null" />
+      <ToSectionDialog
+        v-else-if="dialog.kind === 'toSection'"
+        :ids="dialog.ids"
+        @close="dialog = null"
+      />
+      <SectionDialog
+        v-else-if="dialog.kind === 'newSection'"
+        :ids="dialog.ids"
+        @close="dialog = null"
+      />
       <RemovePhotosDialog
         v-else-if="dialog.kind === 'remove'"
         :ids="dialog.ids"

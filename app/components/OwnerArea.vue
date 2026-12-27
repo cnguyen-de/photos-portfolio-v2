@@ -46,7 +46,10 @@ const links = [
     <section class="mt-10">
       <h2 class="mb-2 text-xl">{{ $t('area.tips') }}</h2>
       <ul class="list-disc space-y-1 pl-5">
-        <li v-for="tip of ['area.tipSelect', 'area.tipCover', 'area.tipDrop']" :key="tip">
+        <li
+          v-for="tip of ['area.tipSelect', 'area.tipSection', 'area.tipCover', 'area.tipDrop']"
+          :key="tip"
+        >
           {{ $t(tip) }}
         </li>
       </ul>

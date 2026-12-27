@@ -133,7 +133,18 @@
     "slideshow": "Diashow der Startseite",
     "nothingToChoose": "Noch kein anderes Album enthält Fotos.",
     "addText": "Beschreibung hinzufügen",
-    "editText": "Beschreibung bearbeiten"
+    "editText": "Beschreibung bearbeiten",
+    "newSection": "Neuer Abschnitt",
+    "toSection": "In Abschnitt verschieben …",
+    "noSection": "Ohne Abschnitt",
+    "movedTo": "Nach {name} verschoben",
+    "sectionActions": "Aktionen für {name}",
+    "sectionUp": "Abschnitt nach oben",
+    "sectionDown": "Abschnitt nach unten",
+    "deleteSection": "Abschnitt löschen",
+    "confirmDeleteSection": "Abschnitt „{name}“ löschen?",
+    "sectionPhotosKept": "Nur Titel und Text werden gelöscht. Die Fotos bleiben im Album, über dem ersten Abschnitt.",
+    "sectionDeleted": "Abschnitt wurde gelöscht"
   },
   "stats": {
     "photos": "Fotos",
@@ -184,6 +195,7 @@
     "tips": "Gut zu wissen",
     "tipDrop": "Am Computer können Sie Fotos direkt auf ein Album ziehen.",
     "tipSelect": "Haken Sie ein Foto an, um mehrere auszuwählen und gemeinsam zu verschieben, hinzuzufügen oder zu entfernen.",
-    "tipCover": "Das erste Foto eines Albums ist sein Titelbild, bis Sie im Menü eines anderen Fotos dieses wählen."
+    "tipCover": "Das erste Foto eines Albums ist sein Titelbild, bis Sie im Menü eines anderen Fotos dieses wählen.",
+    "tipSection": "Teilen Sie ein großes Album in Abschnitte, zum Beispiel nach Jahreszeiten. Jeder hat einen eigenen Titel und Text."
   }
 }
