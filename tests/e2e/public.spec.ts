@@ -36,6 +36,14 @@ test('unknown pages and albums say so', async ({ page }) => {
   }
 })
 
+test('a visitor only gets the cookies that the privacy page names', async ({ page, context }) => {
+  for (const path of ['/', '/gallery', '/albums', '/login']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+  }
+  expect((await context.cookies()).map((cookie) => cookie.name)).toEqual(['language'])
+})
+
 test('the chosen language is remembered', async ({ page }) => {
   await page.goto('/gallery')
   await page.getByRole('button', { name: 'Deutsch' }).click()
