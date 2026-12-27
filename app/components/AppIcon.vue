@@ -4,6 +4,7 @@ const PATHS = {
   close: 'M5 5l14 14M19 5L5 19',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
+  first: 'M18 5l-7 7 7 7M6 5v14',
   last: 'M6 5l7 7-7 7M18 5v14',
   down: 'M5 9l7 7 7-7',
   back: 'M10 19l-7-7 7-7M3 12h18',

@@ -33,7 +33,7 @@ const actions = computed<Action[]>(() => {
       run: () => editor.moveNextTo(chosen, props.photoId),
     })
   }
-  const isAlbum = editor.collection.value?.kind === 'album'
+  const collection = editor.collection.value
   const isFirst = at <= 0
   const isLast = at >= editor.ids.value.length - 1
   list.push(
@@ -52,8 +52,8 @@ const actions = computed<Action[]>(() => {
       run: () => editor.moveTo(props.photoId, at + 1),
     },
     {
-      label: t(isAlbum ? 'admin.useCover' : 'admin.showFirst'),
-      icon: 'star',
+      label: t('admin.showFirst'),
+      icon: 'first',
       disabled: isFirst,
       run: () => editor.toFront(ids),
     },
@@ -64,6 +64,14 @@ const actions = computed<Action[]>(() => {
       run: () => editor.moveTo(props.photoId, editor.ids.value.length - 1),
     }
   )
+  if (collection?.kind === 'album') {
+    list.push({
+      label: t('admin.useCover'),
+      icon: 'star',
+      disabled: props.photoId === (collection.coverId ?? editor.ids.value[0]),
+      run: () => editor.useAsCover(props.photoId),
+    })
+  }
   return [
     ...list,
     {

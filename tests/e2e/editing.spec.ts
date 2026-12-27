@@ -110,7 +110,7 @@ test('photos are reordered by dragging and from their menu', async ({ admin, alb
   await expect.poll(() => names(page)).toEqual([a, c, b])
   await page.waitForLoadState('networkidle')
   done = saved()
-  await photoAction(page, b!, 'Use as cover')
+  await photoAction(page, b!, 'Show first')
   await done
   await page.reload()
   expect(await names(page)).toEqual([b, a, c])
@@ -120,6 +120,22 @@ test('photos are reordered by dragging and from their menu', async ({ admin, alb
   await expect(page.getByText('Something went wrong').first()).toBeVisible()
   await page.keyboard.press('Escape')
   await expect.poll(() => names(page)).toEqual([b, a, c])
+})
+
+test('a photo becomes the cover without moving', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  const before = await names(page)
+  await photoAction(page, '27ae60.jpg', 'Use as cover')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Actions for 27ae60.jpg' }).click()
+  await expect(page.getByRole('button', { name: 'Use as cover' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  expect(await names(page)).toEqual(before)
+  await page.goto('/albums')
+  const cover = page.locator(`a[href="${album.path}"] img`)
+  await expect(cover).toHaveAttribute('data-cover', album.photoIds[1]!)
 })
 
 test('selected photos move together', async ({ admin, album }) => {
@@ -184,8 +200,8 @@ test('quick moves are saved in the order they were made', async ({ admin, album 
     }
     await route.continue()
   })
-  await photoAction(page, c!, 'Use as cover')
-  await photoAction(page, b!, 'Use as cover')
+  await photoAction(page, c!, 'Show first')
+  await photoAction(page, b!, 'Show first')
   await expect.poll(() => names(page)).toEqual([b, c, a])
   await page.waitForLoadState('networkidle')
   await page.reload()

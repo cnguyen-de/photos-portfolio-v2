@@ -10,7 +10,7 @@ const canMorph = () =>
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A photo that flies in from far outside the screen only distracts. */
-function inView(element?: HTMLElement | null) {
+export function inView(element?: HTMLElement | null) {
   const box = element?.getBoundingClientRect()
   return box && box.bottom > 0 && box.top < window.innerHeight ? element : null
 }

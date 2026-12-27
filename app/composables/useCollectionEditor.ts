@@ -79,6 +79,14 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     toast(t('admin.saved'))
   }
 
+  async function useAsCover(coverId: string) {
+    const url = `/api/admin/collections/${id.value}`
+    const ok = await enqueue(() => run(() => $fetch(url, { method: 'PATCH', body: { coverId } })))
+    if (!ok || !collection.value) return
+    collection.value = { ...collection.value, coverId }
+    toast(t('admin.saved'))
+  }
+
   async function finishRemoval(url: string, photoIds: string[], message: string) {
     dialog.value = null
     if (!(await post(url, { ids: photoIds }))) return
@@ -106,6 +114,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     moveTo,
     moveNextTo,
     toFront,
+    useAsCover,
     pickFiles,
     addFiles: (files: File[]) => add(id.value, files),
     remove: (photoIds: string[]) =>

@@ -18,6 +18,8 @@ export interface CollectionDto {
   kind: CollectionKind
   title: string
   description: string
+  /** The photo that was chosen as the cover. Without one the first photo is the cover. */
+  coverId: string | null
   photos: PhotoDto[]
 }
 

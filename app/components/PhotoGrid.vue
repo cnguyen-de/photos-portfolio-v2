@@ -36,7 +36,8 @@ const { tile, tileClass, dragged } = useDragOrder(
 // the cover of the album card that led here grows into this photo
 onMounted(() => {
   const cover = morphingCover()
-  if (cover && props.photos.some((photo) => photo.id === cover)) nameForMorph(thumbnailOf(cover))
+  if (cover && props.photos.some((photo) => photo.id === cover))
+    nameForMorph(inView(thumbnailOf(cover)))
 })
 </script>
 

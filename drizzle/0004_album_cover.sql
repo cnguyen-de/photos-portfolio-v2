@@ -1,0 +1,1 @@
+ALTER TABLE `collections` ADD `cover_id` text REFERENCES photos(id) ON DELETE set null;

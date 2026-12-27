@@ -63,13 +63,14 @@ export async function getCollection(
       .orderBy(asc(collectionPhotos.position)),
   ])
   if (!collection) return null
-  const { kind, title, description, slug } = collection
+  const { kind, title, description, slug, coverId } = collection
   return {
     id: collection.id,
     slug: slug ?? collection.id,
     kind,
     title,
     description,
+    coverId: items.some((photo) => photo.id === coverId) ? coverId : null,
     photos: items satisfies PhotoDto[],
   }
 }
@@ -87,7 +88,7 @@ export async function listAlbums(db: Db): Promise<AlbumSummaryDto[]> {
     .from(collections)
     .leftJoin(
       photos,
-      sql`${photos.id} = (select ${collectionPhotos.photoId} from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id} order by ${collectionPhotos.position} limit 1)`
+      sql`${photos.id} = (select ${collectionPhotos.photoId} from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id} order by ${collectionPhotos.photoId} = ${collections.coverId} desc, ${collectionPhotos.position} limit 1)`
     )
     .where(eq(collections.kind, 'album'))
     .orderBy(asc(collections.position), asc(collections.createdAt), asc(collections.id))
@@ -122,7 +123,7 @@ export async function createAlbum(
 export async function updateAlbum(
   db: Db,
   id: string,
-  patch: { title?: string; description?: string }
+  patch: { title?: string; description?: string; coverId?: string }
 ) {
   const where = and(eq(collections.id, id), eq(collections.kind, 'album'))
   return (await db.update(collections).set(patch).where(where)).meta.changes > 0

@@ -92,6 +92,24 @@ test('reordering changes the cover and tolerates an outdated list', async () => 
   ])
 })
 
+test('a chosen cover stays the cover until it leaves the album', async () => {
+  const { db } = await testStore()
+  const album = await createAlbum(db, 'Hanoi')
+  await seed(db, ['a', 'b', 'c'], album.id)
+  const cover = async () => (await listAlbums(db))[0]?.coverId
+  await updateAlbum(db, album.id, { coverId: 'b' })
+  await setOrder(db, album.id, ['c', 'a', 'b'])
+  expect(await cover()).toBe('b')
+  expect((await getCollection(db, album.id))?.coverId).toBe('b')
+  await addPhotos(db, 'gallery', ['b'])
+  await removePhotos(db, album.id, ['b'])
+  expect(await cover()).toBe('c')
+  expect((await getCollection(db, album.id))?.coverId).toBeNull()
+  await updateAlbum(db, album.id, { coverId: 'c' })
+  await deletePhotos(db, ['c'])
+  expect(await cover()).toBe('a')
+})
+
 test('adding a photo twice or an unknown photo changes nothing', async () => {
   const { db } = await testStore()
   await seed(db, ['a', 'b'], 'gallery')

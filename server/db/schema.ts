@@ -24,6 +24,8 @@ export const collections = sqliteTable(
     slug: text('slug'),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
+    /** The chosen cover. Without one, or once it has left the album, the first photo is the cover. */
+    coverId: text('cover_id').references(() => photos.id, { onDelete: 'set null' }),
     /** Place in the list of albums. */
     position: integer('position').notNull().default(0),
     createdAt: integer('created_at').notNull(),
