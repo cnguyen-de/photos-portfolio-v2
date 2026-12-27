@@ -66,7 +66,8 @@
     "removeAndDelete": "Xóa vĩnh viễn",
     "retryAll": "Thử lại tất cả",
     "dismissAll": "Bỏ qua tất cả",
-    "share": "Chia sẻ album"
+    "share": "Chia sẻ album",
+    "sort": "Sắp xếp album"
   },
   "common": {
     "save": "Lưu",
@@ -145,7 +146,8 @@
     "deleteSection": "Xóa phần này",
     "confirmDeleteSection": "Xóa phần “{name}”?",
     "sectionPhotosKept": "Chỉ tên và mô tả bị xóa. Ảnh vẫn ở trong album, phía trên phần đầu tiên.",
-    "sectionDeleted": "Đã xóa phần này"
+    "sectionDeleted": "Đã xóa phần này",
+    "sortHint": "Để tự sắp xếp album, hãy chọn lại “Thứ tự mặc định”."
   },
   "stats": {
     "photos": "Ảnh",
@@ -198,5 +200,11 @@
     "tipSelect": "Đánh dấu các ảnh bạn muốn chọn để đổi thứ tự, thêm vào nơi khác hoặc xóa cùng lúc.",
     "tipCover": "Ảnh đầu tiên của album là ảnh bìa. Bạn có thể chọn ảnh khác trong menu của ảnh đó.",
     "tipSection": "Chia album lớn thành nhiều phần, ví dụ theo mùa. Mỗi phần có tên và mô tả riêng."
+  },
+  "sort": {
+    "own": "Thứ tự mặc định",
+    "newest": "Mới nhất",
+    "updated": "Mới cập nhật",
+    "name": "Tên A–Z"
   }
 }

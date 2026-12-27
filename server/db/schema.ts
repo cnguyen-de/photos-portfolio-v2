@@ -30,6 +30,8 @@ export const collections = sqliteTable(
     /** Place in the list of albums. */
     position: integer('position').notNull().default(0),
     createdAt: integer('created_at').notNull(),
+    /** When photos were last added, or its texts or cover last changed. A new order does not count. */
+    updatedAt: integer('updated_at').notNull().default(0),
   },
   (t) => [uniqueIndex('collections_slug').on(t.slug)]
 )

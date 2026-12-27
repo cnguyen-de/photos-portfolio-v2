@@ -66,7 +66,8 @@
     "removeAndDelete": "Entfernen und löschen",
     "retryAll": "Alle erneut versuchen",
     "dismissAll": "Alle schließen",
-    "share": "Album teilen"
+    "share": "Album teilen",
+    "sort": "Alben sortieren"
   },
   "common": {
     "save": "Speichern",
@@ -145,7 +146,8 @@
     "deleteSection": "Abschnitt löschen",
     "confirmDeleteSection": "Abschnitt „{name}“ löschen?",
     "sectionPhotosKept": "Nur Titel und Text werden gelöscht. Die Fotos bleiben im Album, über dem ersten Abschnitt.",
-    "sectionDeleted": "Abschnitt wurde gelöscht"
+    "sectionDeleted": "Abschnitt wurde gelöscht",
+    "sortHint": "Um die Alben selbst anzuordnen, wechseln Sie zurück zur Standardreihenfolge."
   },
   "stats": {
     "photos": "Fotos",
@@ -198,5 +200,11 @@
     "tipSelect": "Haken Sie ein Foto an, um mehrere auszuwählen und gemeinsam zu verschieben, hinzuzufügen oder zu entfernen.",
     "tipCover": "Das erste Foto eines Albums ist sein Titelbild, bis Sie im Menü eines anderen Fotos dieses wählen.",
     "tipSection": "Teilen Sie ein großes Album in Abschnitte, zum Beispiel nach Jahreszeiten. Jeder hat einen eigenen Titel und Text."
+  },
+  "sort": {
+    "own": "Standardreihenfolge",
+    "newest": "Neueste zuerst",
+    "updated": "Zuletzt aktualisiert",
+    "name": "Name"
   }
 }

@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test'
-import { expect, expectUsable, image, test } from './helpers'
+import { expect, expectUsable, image, test, upload } from './helpers'
 
 const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
 async function names(page: Page) {
@@ -542,6 +542,49 @@ test('albums are reordered by dragging and from their menu', async ({ admin }) =
   await expect(page.getByRole('dialog', { name: two }).getByRole('status')).toBeVisible()
   await page.reload()
   await expect.poll(order).toEqual([three, two, one])
+  await admin.request.post('/api/admin/collections/delete', { data: { ids } })
+})
+
+test('albums are sorted by date, last change and name', async ({ admin, page: visitor }) => {
+  const stamp = crypto.randomUUID().slice(0, 8)
+  const titles = ['Cầu 10', 'Ánh', 'Cầu 9'].map((title) => `${title} ${stamp}`)
+  const [bridge10, light, bridge9] = titles as [string, string, string]
+  const ids: string[] = []
+  for (const title of titles) {
+    const response = await admin.request.post('/api/admin/collections', { data: { title } })
+    ids.push(((await response.json()) as { id: string }).id)
+    await upload(admin.request, ids.at(-1)!, 'a.jpg', '#e1b12c')
+  }
+  await admin.request.patch(`/api/admin/collections/${ids[1]}`, { data: { description: 'New' } })
+  const page = await admin.newPage()
+  await page.goto('/albums')
+  const order = async (on = page) =>
+    (await on.locator('li h3').allTextContents())
+      .map((title) => title.trim())
+      .filter((title) => titles.includes(title))
+  const sort = page.getByRole('combobox', { name: 'Sort albums' })
+  await expect(sort.getByRole('option', { selected: true })).toHaveText('Default order')
+  await expect.poll(() => order()).toEqual([bridge10, light, bridge9])
+  await expect(page.getByText('Drag albums to change')).toBeVisible()
+  await sort.selectOption('Newest first')
+  await expect.poll(() => order()).toEqual([bridge9, light, bridge10])
+  await sort.selectOption('Recently updated')
+  await expect.poll(() => order()).toEqual([light, bridge9, bridge10])
+  await sort.selectOption('Name')
+  await expect.poll(() => order()).toEqual([light, bridge9, bridge10])
+  // the arranged order cannot be changed while another one is on screen
+  await expect(page.getByText('Drag albums to change')).toHaveCount(0)
+  await page.getByRole('button', { name: `Actions for ${light}` }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Move later' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await visitor.goto('/albums')
+  await visitor.getByRole('combobox', { name: 'Sort albums' }).selectOption('Name')
+  await visitor.getByRole('link', { name: light }).click()
+  await visitor.locator('#content').getByRole('link', { name: 'Albums' }).click()
+  await expect.poll(() => order(visitor)).toEqual([light, bridge9, bridge10])
+  await visitor.reload()
+  await expect.poll(() => order(visitor)).toEqual([bridge10, light, bridge9])
   await admin.request.post('/api/admin/collections/delete', { data: { ids } })
 })
 

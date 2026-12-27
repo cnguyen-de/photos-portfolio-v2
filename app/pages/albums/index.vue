@@ -2,7 +2,7 @@
 import type { AlbumSummaryDto, CollectionDto } from '#shared/types/api'
 import type { Action } from '~/utils/action'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('nav.album') })
 
 const { data, error, refresh } = await useFetch<AlbumSummaryDto[]>('/api/albums')
@@ -15,14 +15,20 @@ const plain = (text: string) =>
 const visible = computed(() =>
   (data.value ?? []).filter((album) => tools.value || album.photoCount > 0)
 )
+// kept while the visitor looks around, so the way back from an album leads to the same list
+const sort = useState<AlbumSort>('album-sort', () => 'own')
 const albums = computed(() =>
-  visible.value.filter((album) => plain(album.title).includes(plain(search.value.trim())))
+  sortAlbums(visible.value, sort.value, locale.value).filter((album) =>
+    plain(album.title).includes(plain(search.value.trim()))
+  )
 )
 
 const { moveTo, reload } = useAlbumOrder(data)
 const place = (id: string) => data.value?.findIndex((album) => album.id === id) ?? -1
-// with only some albums on screen, "earlier" and "later" would have no clear meaning
-const sortable = computed(() => tools.value && !search.value && albums.value.length > 1)
+// with only some albums on screen, or in another order, "earlier" and "later" have no clear meaning
+const sortable = computed(
+  () => tools.value && !search.value && sort.value === 'own' && albums.value.length > 1
+)
 const { tile, tileClass } = useDragOrder(
   computed(() => albums.value.map((album) => album.id)),
   (id, onto) => moveTo(id, place(onto))
@@ -148,16 +154,28 @@ const menuActions = computed<Action[]>(() => {
   <div class="page">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-6">
       <h1 class="page-title brush-line">{{ $t('nav.album') }}</h1>
-      <label v-if="visible.length > 6 || search" class="relative w-full sm:w-64">
-        <span class="sr-only">{{ $t('album.search') }}</span>
-        <AppIcon name="search" class="absolute top-2.5 left-3.5" />
-        <input
-          v-model="search"
-          type="search"
-          :placeholder="$t('album.search')"
-          class="field placeholder:text-muted pl-11!"
-        />
-      </label>
+      <div class="flex w-full flex-wrap gap-3 sm:w-auto">
+        <label v-if="visible.length > 1" class="relative grow">
+          <span class="sr-only">{{ $t('album.sort') }}</span>
+          <AppIcon name="sort" class="pointer-events-none absolute top-2.5 left-3.5" />
+          <select v-model="sort" class="field h-full min-h-10 appearance-none px-11!">
+            <option v-for="item of ALBUM_SORTS" :key="item" :value="item">
+              {{ $t(`sort.${item}`) }}
+            </option>
+          </select>
+          <AppIcon name="down" class="pointer-events-none absolute top-3 right-3.5 h-4! w-4!" />
+        </label>
+        <label v-if="visible.length > 6 || search" class="relative min-w-48 grow sm:w-64">
+          <span class="sr-only">{{ $t('album.search') }}</span>
+          <AppIcon name="search" class="absolute top-2.5 left-3.5" />
+          <input
+            v-model="search"
+            type="search"
+            :placeholder="$t('album.search')"
+            class="field placeholder:text-muted pl-11!"
+          />
+        </label>
+      </div>
     </div>
     <div v-if="error" class="flex flex-col items-center gap-4 pt-16">
       <p role="alert">{{ $t('common.error') }}</p>
@@ -173,6 +191,9 @@ const menuActions = computed<Action[]>(() => {
     </p>
     <p v-if="sortable" class="text-muted mb-4 text-base pointer-coarse:hidden">
       {{ $t('admin.dragAlbumsHint') }}
+    </p>
+    <p v-else-if="tools && sort !== 'own'" class="text-muted mb-4 text-base">
+      {{ $t('admin.sortHint') }}
     </p>
     <ul v-if="!error && (albums.length || (tools && !search))" class="album-grid">
       <li v-if="tools && !search">

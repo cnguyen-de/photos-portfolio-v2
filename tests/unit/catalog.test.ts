@@ -270,6 +270,36 @@ test('albums keep the chosen order, and new ones follow at the end', async () =>
   expect((await listAlbums(db)).map((album) => album.title)).toEqual(['B', 'C', 'A', 'D'])
 })
 
+test('an album counts as updated when its photos or texts change, not its order', async () => {
+  const { db } = await testStore()
+  const album = await createAlbum(db, 'Hanoi', '', { createdAt: 1 })
+  const other = await createAlbum(db, 'Hue', '', { createdAt: 2 })
+  const updated = async () =>
+    Object.fromEntries((await listAlbums(db)).map(({ id, updatedAt }) => [id, updatedAt]))
+  expect(await updated()).toEqual({ [album.id]: 1, [other.id]: 2 })
+
+  /** Whether a change counts, with a short wait because two could fall into one millisecond. */
+  const counts = async (change: () => Promise<unknown>) => {
+    const before = (await updated())[album.id]!
+    await new Promise((resolve) => setTimeout(resolve, 3))
+    await change()
+    return (await updated())[album.id]! > before
+  }
+  let section = ''
+  const text = { title: 'Spring', description: '' }
+  expect(await counts(() => seed(db, ['a', 'b'], album.id))).toBe(true)
+  expect(await counts(() => updateAlbum(db, album.id, { title: 'Hà Nội' }))).toBe(true)
+  expect(await counts(() => updatePhoto(db, 'a', { description: 'Sunrise' }))).toBe(true)
+  expect(await counts(async () => (section = await createSection(db, album.id, text)))).toBe(true)
+  expect(await counts(() => updateSection(db, section, text))).toBe(true)
+  await seed(db, ['c'], 'gallery')
+  expect(await counts(() => addPhotos(db, album.id, ['c']))).toBe(true)
+  expect(await counts(() => setOrder(db, album.id, ['b', 'a']))).toBe(false)
+  expect(await counts(() => setAlbumOrder(db, [other.id, album.id]))).toBe(false)
+  expect(await counts(() => setLike(db, 'a', 'anna', true))).toBe(false)
+  expect((await updated())[other.id]).toBe(2)
+})
+
 test('an album is found by its address, which survives a new title', async () => {
   const { db } = await testStore()
   const first = await createAlbum(db, 'Hồ Tây')

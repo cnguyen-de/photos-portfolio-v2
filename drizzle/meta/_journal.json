@@ -50,6 +50,13 @@
       "when": 1798376608162,
       "tag": "0006_album_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798381289805,
+      "tag": "0007_album_updates",
+      "breakpoints": true
     }
   ]
 }

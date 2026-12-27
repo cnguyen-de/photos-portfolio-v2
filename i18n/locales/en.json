@@ -66,7 +66,8 @@
     "removeAndDelete": "Remove and delete",
     "retryAll": "Try all again",
     "dismissAll": "Dismiss all",
-    "share": "Share album"
+    "share": "Share album",
+    "sort": "Sort albums"
   },
   "common": {
     "save": "Save",
@@ -145,7 +146,8 @@
     "deleteSection": "Delete section",
     "confirmDeleteSection": "Delete the section “{name}”?",
     "sectionPhotosKept": "Only its title and text are deleted. The photos stay in the album, above the first section.",
-    "sectionDeleted": "Section deleted"
+    "sectionDeleted": "Section deleted",
+    "sortHint": "To arrange the albums yourself, switch back to the default order."
   },
   "stats": {
     "photos": "Photos",
@@ -198,5 +200,11 @@
     "tipSelect": "Tick a photo to select several and move, add or remove them together.",
     "tipCover": "The first photo of an album is its cover, until you choose another one in its menu.",
     "tipSection": "Divide a large album into sections, such as the seasons. Each has its own title and text."
+  },
+  "sort": {
+    "own": "Default order",
+    "newest": "Newest first",
+    "updated": "Recently updated",
+    "name": "Name"
   }
 }

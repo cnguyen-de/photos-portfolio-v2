@@ -91,6 +91,7 @@ export async function listAlbums(db: Db): Promise<AlbumSummaryDto[]> {
       slug: slugColumn,
       title: collections.title,
       createdAt: collections.createdAt,
+      updatedAt: collections.updatedAt,
       coverId: photos.id,
       photoCount: sql<number>`(select count(*) from ${collectionPhotos} where ${collectionPhotos.collectionId} = ${collections.id})`,
     })
@@ -123,7 +124,16 @@ export async function createAlbum(
   const slug = await claimSlug(title, (candidate) =>
     db
       .insert(collections)
-      .values({ id, kind: 'album', slug: candidate, title, description, position, createdAt })
+      .values({
+        id,
+        kind: 'album',
+        slug: candidate,
+        title,
+        description,
+        position,
+        createdAt,
+        updatedAt: createdAt,
+      })
       .onConflictDoNothing({ target: collections.slug })
   )
   return { id, slug, title }
@@ -135,11 +145,22 @@ export async function updateAlbum(
   patch: { title?: string; description?: string; coverId?: string }
 ) {
   const where = and(eq(collections.id, id), eq(collections.kind, 'album'))
-  return (await db.update(collections).set(patch).where(where)).meta.changes > 0
+  const change = { ...patch, updatedAt: Date.now() }
+  return (await db.update(collections).set(change).where(where)).meta.changes > 0
 }
 
+const markUpdated = (db: Db, where: SQL) =>
+  db.update(collections).set({ updatedAt: Date.now() }).where(where)
+
 export async function updatePhoto(db: Db, id: string, patch: { description: string }) {
-  return (await db.update(photos).set(patch).where(eq(photos.id, id))).meta.changes > 0
+  const [result] = await db.batch([
+    db.update(photos).set(patch).where(eq(photos.id, id)),
+    markUpdated(
+      db,
+      sql`${collections.id} in (select collection_id from collection_photos where photo_id = ${id})`
+    ),
+  ])
+  return result.meta.changes > 0
 }
 
 type NewPhoto = Omit<typeof photos.$inferInsert, 'createdAt'>
@@ -176,7 +197,10 @@ export async function addPhotos(
   photoIds: string[],
   sectionId?: string
 ) {
-  await appendPhotos(db, collectionId, photoIds, sectionId)
+  await db.batch([
+    appendPhotos(db, collectionId, photoIds, sectionId),
+    markUpdated(db, eq(collections.id, collectionId)),
+  ])
 }
 
 export async function addNewPhoto(
@@ -185,7 +209,11 @@ export async function addNewPhoto(
   photo: NewPhoto,
   sectionId?: string
 ) {
-  await db.batch([insertPhoto(db, photo), appendPhotos(db, collectionId, [photo.id], sectionId)])
+  await db.batch([
+    insertPhoto(db, photo),
+    appendPhotos(db, collectionId, [photo.id], sectionId),
+    markUpdated(db, eq(collections.id, collectionId)),
+  ])
 }
 
 /** Numbers the photos of a collection section by section, the given ones first and in this order. */
@@ -262,12 +290,17 @@ export async function createSection(
     db.insert(sections).values({ id, collectionId, ...text, position }),
     putInSection(db, collectionId, photoIds, id),
     arrangePhotos(db, collectionId),
+    markUpdated(db, eq(collections.id, collectionId)),
   ])
   return id
 }
 
 export async function updateSection(db: Db, id: string, text: Texts) {
-  return (await db.update(sections).set(text).where(eq(sections.id, id))).meta.changes > 0
+  const [result] = await db.batch([
+    db.update(sections).set(text).where(eq(sections.id, id)),
+    markUpdated(db, sql`${collections.id} = (select collection_id from sections where id = ${id})`),
+  ])
+  return result.meta.changes > 0
 }
 
 /** The photos stay in the album, behind the others that have no section. */

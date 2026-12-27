@@ -40,6 +40,8 @@ export interface AlbumSummaryDto {
   photoCount: number
   coverId: string | null
   createdAt: number
+  /** When photos were last added, or its texts or cover last changed. */
+  updatedAt: number
 }
 
 export interface LikeDto {
