@@ -47,8 +47,10 @@ async function addTo(target: Target) {
   )
   if (!ok) return
   editor.selected.value = []
-  const to = { homepage: '/', gallery: '/gallery', album: `/albums/${target.slug}` }[target.kind]
-  toast(t('admin.addedTo', { name: placeName(target) }), { to, label: t('admin.look') })
+  toast(t('admin.addedTo', { name: placeName(target) }), {
+    to: placePath(target),
+    label: t('admin.look'),
+  })
   await editor.reload()
 }
 
@@ -57,9 +59,6 @@ onMounted(() =>
     albums.value = await $fetch<AlbumSummaryDto[]>('/api/albums')
   })
 )
-
-const row =
-  'enabled:hover:bg-soft flex min-h-11 w-full items-center gap-4 rounded-xl p-2 text-left text-base font-semibold disabled:text-muted'
 </script>
 
 <template>
@@ -71,24 +70,16 @@ const row =
   <BaseDialog v-else :title="$t('admin.addTo')" @close="emit('close')">
     <ul class="grid gap-1 sm:grid-cols-2">
       <li>
-        <button type="button" :class="row" @click="creating = true">
-          <AlbumThumb icon="plus" />
-          {{ $t('album.newAlbum') }}
-        </button>
+        <PlaceButton :label="$t('album.newAlbum')" icon="plus" @click="creating = true" />
       </li>
       <li v-for="target of targets" :key="target.id">
-        <button type="button" :class="row" :disabled="isThere(target)" @click="addTo(target)">
-          <AlbumThumb
-            :cover-id="target.coverId"
-            :icon="target.kind === 'album' ? 'folder' : 'images'"
-          />
-          <span class="min-w-0 break-words">
-            {{ placeName(target) }}
-            <span v-if="isThere(target)" class="block text-sm font-normal">
-              {{ $t('admin.alreadyThere') }}
-            </span>
-          </span>
-        </button>
+        <PlaceButton
+          :label="placeName(target)"
+          :icon="target.kind === 'album' ? 'folder' : 'images'"
+          :cover-id="target.coverId"
+          :there="isThere(target)"
+          @click="addTo(target)"
+        />
       </li>
     </ul>
   </BaseDialog>

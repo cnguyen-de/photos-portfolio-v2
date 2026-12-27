@@ -1,5 +1,3 @@
-const YEAR = 60 * 60 * 24 * 365
-
 const dark = ref(false)
 let device: MediaQueryList | undefined
 

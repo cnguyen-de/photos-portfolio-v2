@@ -7,7 +7,6 @@ const editorKey: InjectionKey<CollectionEditor> = Symbol('collection editor')
 function createEditor(collection: Ref<CollectionDto | undefined>) {
   const { t } = useI18n()
   const { toast } = useToast()
-  const { run } = useAdminAction()
   const { finished, add } = useUploads()
 
   /** The one dialog that is open, with the photos it is about. */
@@ -24,39 +23,17 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
   const ids = computed(() => collection.value?.photos.map((photo) => photo.id) ?? [])
   const { selected, toggle } = useSelection(ids)
 
-  // Requests run one after another, so an older order can never overwrite a newer one.
-  let queue: Promise<unknown> = Promise.resolve()
-  let edits = 0
-  function enqueue(task: () => Promise<boolean>) {
-    const result = queue.then(task)
-    queue = result
-    return result
-  }
-
-  function reload(): Promise<boolean> {
-    return enqueue(async () => {
-      const before = edits
-      let fresh: CollectionDto | undefined
-      const ok = await run(async () => {
-        fresh = await $fetch<CollectionDto>(`/api/collections/${id.value}`)
-      })
-      if (!fresh) return ok
-      if (before !== edits) {
-        // the answer is older than what is on screen; ask again once that has been saved
-        void reload()
-        return true
-      }
+  const { enqueue, reload, save } = useSaveQueue(
+    () => $fetch<CollectionDto>(`/api/collections/${id.value}`),
+    (fresh) => {
       collection.value = fresh
       selected.value = selected.value.filter((item) => ids.value.includes(item))
-      return true
-    })
-  }
+    }
+  )
 
   watch(() => finished.value[id.value], reload)
 
-  function post(url: string, body: Record<string, unknown>) {
-    return enqueue(() => run(() => $fetch(url, { method: 'POST', body })))
-  }
+  const post = (url: string, body: Record<string, unknown>) => $fetch(url, { method: 'POST', body })
 
   const photoOf = (photoId: string) =>
     collection.value?.photos.find((photo) => photo.id === photoId)
@@ -79,10 +56,8 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
       current.sections
     )
     collection.value = { ...current, photos }
-    edits++
-    const ok = await post(`/api/admin/collections/${id.value}/order`, { ids: ids.value, move })
-    if (!ok) await reload()
-    return ok
+    const body = { ids: ids.value, move }
+    return save(() => post(`/api/admin/collections/${id.value}/order`, body))
   }
 
   /** `index` counts within the section of the photo. */
@@ -119,14 +94,12 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     )
     const sections = order.map((item) => current.sections.find((section) => section.id === item)!)
     collection.value = { ...current, sections, photos: bySection(current.photos, sections) }
-    edits++
-    const ok = await post(`/api/admin/collections/${id.value}/sections/order`, { ids: order })
-    if (!ok) await reload()
+    await save(() => post(`/api/admin/collections/${id.value}/sections/order`, { ids: order }))
   }
 
   async function deleteSection(sectionId: string) {
     const url = `/api/admin/sections/${sectionId}`
-    if (!(await enqueue(() => run(() => $fetch(url, { method: 'DELETE' }))))) return
+    if (!(await enqueue(() => $fetch(url, { method: 'DELETE' })))) return
     if (await reload()) toast(t('admin.sectionDeleted'))
   }
 
@@ -153,7 +126,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   async function useAsCover(coverId: string) {
     const url = `/api/admin/collections/${id.value}`
-    const ok = await enqueue(() => run(() => $fetch(url, { method: 'PATCH', body: { coverId } })))
+    const ok = await enqueue(() => $fetch(url, { method: 'PATCH', body: { coverId } }))
     if (!ok || !collection.value) return
     collection.value = { ...collection.value, coverId }
     toast(t('admin.saved'))
@@ -161,7 +134,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   async function finishRemoval(url: string, photoIds: string[], message: string) {
     dialog.value = null
-    if (!(await post(url, { ids: photoIds }))) return
+    if (!(await enqueue(() => post(url, { ids: photoIds })))) return
     toast(t(message, photoIds.length))
     selected.value = []
     await reload()
@@ -188,6 +161,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     moveToSection,
     moveSection,
     deleteSection,
+    photoOf,
     sectionOf,
     around,
     drag,

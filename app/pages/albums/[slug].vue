@@ -82,12 +82,7 @@ async function onSaved() {
         <AppIcon name="back" />
         {{ $t('nav.album') }}
       </NuxtLink>
-      <div v-if="error" class="flex flex-col items-center gap-4">
-        <p role="alert">{{ $t('common.error') }}</p>
-        <button type="button" class="btn btn-primary" @click="refresh()">
-          {{ $t('album.retry') }}
-        </button>
-      </div>
+      <LoadError v-if="error" @retry="refresh()" />
       <template v-else-if="data">
         <CollectionHeader :title="data.title" :text="data.description" :photos="data.photos">
           <button

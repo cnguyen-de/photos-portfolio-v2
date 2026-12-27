@@ -16,9 +16,6 @@ function choose(sectionId: string | null) {
   emit('close')
   void editor.moveToSection(props.ids, sectionId)
 }
-
-const row =
-  'enabled:hover:bg-soft flex min-h-11 w-full items-center gap-4 rounded-xl p-2 text-left text-base font-semibold disabled:text-muted'
 </script>
 
 <template>
@@ -26,32 +23,19 @@ const row =
   <BaseDialog v-else :title="$t('admin.toSection')" @close="emit('close')">
     <ul class="grid gap-1 sm:grid-cols-2">
       <li>
-        <button type="button" :class="row" @click="creating = true">
-          <AlbumThumb icon="plus" />
-          {{ $t('admin.newSection') }}
-        </button>
+        <PlaceButton :label="$t('admin.newSection')" icon="plus" @click="creating = true" />
       </li>
       <li v-for="section of sections" :key="section.id">
-        <button
-          type="button"
-          :class="row"
-          :disabled="isThere(section.id)"
+        <PlaceButton
+          :label="section.title"
+          icon="images"
+          :cover-id="coverOf(section.id)"
+          :there="isThere(section.id)"
           @click="choose(section.id)"
-        >
-          <AlbumThumb :cover-id="coverOf(section.id)" icon="images" />
-          <span class="min-w-0 break-words">
-            {{ section.title }}
-            <span v-if="isThere(section.id)" class="block text-sm font-normal">
-              {{ $t('admin.alreadyThere') }}
-            </span>
-          </span>
-        </button>
+        />
       </li>
       <li v-if="!isThere(null)">
-        <button type="button" :class="row" @click="choose(null)">
-          <AlbumThumb icon="close" />
-          {{ $t('admin.noSection') }}
-        </button>
+        <PlaceButton :label="$t('admin.noSection')" icon="close" @click="choose(null)" />
       </li>
     </ul>
   </BaseDialog>

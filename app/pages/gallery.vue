@@ -42,12 +42,7 @@ async function shuffle() {
 <template>
   <div class="page">
     <CollectionHeader :title="$t('nav.gallery')" :photos="all" />
-    <div v-if="error" class="flex flex-col items-center gap-4 pt-16">
-      <p role="alert">{{ $t('common.error') }}</p>
-      <button type="button" class="btn btn-primary" @click="refresh()">
-        {{ $t('album.retry') }}
-      </button>
-    </div>
+    <LoadError v-if="error" class="pt-16" @retry="refresh()" />
     <EmptyCollection
       v-else-if="!chosen.length && (tools || !others.length)"
       :text="$t('album.emptyGallery')"

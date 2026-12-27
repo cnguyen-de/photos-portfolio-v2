@@ -5,24 +5,18 @@ const emit = defineEmits<{ deleted: []; close: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const { run } = useAdminAction()
-const lost = ref<number>()
 const busy = ref(false)
 
 // the list behind the dialog can change while it is open
 const albums = [...props.albums]
 const ids = albums.map((album) => album.id)
-const post = <T>(url: string) => $fetch<T>(url, { method: 'POST', body: { ids } })
-
-onMounted(async () => {
-  const ok = await run(async () => {
-    lost.value = (await post<{ photos: number }>('/api/admin/collections/delete-impact')).photos
-  })
-  if (!ok) emit('close')
-})
+const lost = useLostPhotos('/api/admin/collections/delete-impact', ids, () => emit('close'))
 
 async function confirm() {
   busy.value = true
-  const ok = await run(() => post('/api/admin/collections/delete'))
+  const ok = await run(() =>
+    $fetch('/api/admin/collections/delete', { method: 'POST', body: { ids } })
+  )
   busy.value = false
   if (!ok) return emit('close')
   toast(t('album.albumDeleted', ids.length))

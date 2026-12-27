@@ -9,8 +9,7 @@ const { data, error, refresh } = await useFetch<AlbumSummaryDto[]>('/api/albums'
 const { isAdmin, tools } = useAdminTools()
 
 const search = ref('')
-const plain = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase()
+const plain = (text: string) => withoutMarks(text).toLowerCase()
 
 const visible = computed(() =>
   (data.value ?? []).filter((album) => tools.value || album.photoCount > 0)
@@ -109,22 +108,16 @@ const menuActions = computed<Action[]>(() => {
   const at = place(album.id)
   const moves: Action[] = []
   if (sortable.value) {
-    const isLast = at === (data.value?.length ?? 0) - 1
     moves.push(
-      {
-        label: t('admin.earlier'),
-        icon: 'left',
-        stay: true,
-        disabled: at === 0,
-        run: () => moveTo(album.id, at - 1),
-      },
-      {
-        label: t('admin.later'),
-        icon: 'right',
-        stay: true,
-        disabled: isLast,
-        run: () => moveTo(album.id, at + 1),
-      },
+      ...stepActions(
+        [
+          { label: t('admin.earlier'), icon: 'left' },
+          { label: t('admin.later'), icon: 'right' },
+        ],
+        at,
+        data.value?.length ?? 0,
+        (index) => moveTo(album.id, index)
+      ),
       {
         label: t('admin.showFirst'),
         icon: 'star',
@@ -177,12 +170,7 @@ const menuActions = computed<Action[]>(() => {
         </label>
       </div>
     </div>
-    <div v-if="error" class="flex flex-col items-center gap-4 pt-16">
-      <p role="alert">{{ $t('common.error') }}</p>
-      <button type="button" class="btn btn-primary" @click="refresh()">
-        {{ $t('album.retry') }}
-      </button>
-    </div>
+    <LoadError v-if="error" class="pt-16" @retry="refresh()" />
     <p v-else-if="!albums.length && search" class="py-16 text-center text-lg">
       {{ $t('album.noMatch') }}
     </p>
@@ -221,23 +209,16 @@ const menuActions = computed<Action[]>(() => {
       >
         <AlbumCard :album="album" />
         <template v-if="tools">
-          <button
-            type="button"
-            class="absolute top-2 left-2 rounded-lg"
-            :aria-pressed="selected.includes(album.id)"
-            :aria-label="$t('album.select', { name: album.title })"
-            @click="toggle(album.id, $event.shiftKey)"
-          >
-            <TileCheck :checked="selected.includes(album.id)" />
-          </button>
-          <button
-            type="button"
-            class="btn-icon absolute top-2 right-2 shadow"
-            :aria-label="$t('admin.albumActions', { name: album.title })"
+          <SelectButton
+            :name="album.title"
+            :checked="selected.includes(album.id)"
+            @toggle="(range) => toggle(album.id, range)"
+          />
+          <MoreButton
+            :name="album.title"
+            class="absolute top-2 right-2 shadow"
             @click="menu = album"
-          >
-            <AppIcon name="more" />
-          </button>
+          />
         </template>
       </li>
     </ul>

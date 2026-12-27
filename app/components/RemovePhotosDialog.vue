@@ -3,20 +3,13 @@ const props = defineProps<{ ids: string[] }>()
 const emit = defineEmits<{ close: [] }>()
 
 const editor = injectCollectionEditor()!
-const { run } = useAdminAction()
 const placeName = usePlaceName()
 const name = computed(() => (editor.collection.value ? placeName(editor.collection.value) : ''))
-/** How many of the photos are shown nowhere else, and would be gone. */
-const lost = ref<number>()
-
-onMounted(async () => {
-  const url = `/api/admin/collections/${editor.collection.value?.id}/remove-impact`
-  const ok = await run(async () => {
-    const body = { ids: props.ids }
-    lost.value = (await $fetch<{ photos: number }>(url, { method: 'POST', body })).photos
-  })
-  if (!ok) emit('close')
-})
+const lost = useLostPhotos(
+  `/api/admin/collections/${editor.collection.value?.id}/remove-impact`,
+  props.ids,
+  () => emit('close')
+)
 </script>
 
 <template>

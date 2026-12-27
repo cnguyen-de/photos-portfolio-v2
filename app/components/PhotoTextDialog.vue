@@ -5,7 +5,7 @@ const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const { toast } = useToast()
 const editor = injectCollectionEditor()!
-const text = editor.collection.value?.photos.find(({ id }) => id === props.photoId)?.description
+const text = editor.photoOf(props.photoId)?.description
 
 async function save({ description }: { description: string }) {
   await $fetch(`/api/admin/photos/${props.photoId}`, { method: 'PATCH', body: { description } })

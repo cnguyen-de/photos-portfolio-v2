@@ -43,24 +43,10 @@ function open() {
   if (photo.value) openPhoto(photo.value.id)
 }
 
-let touch: { x: number; y: number } | null = null
-
-function onTouchStart(event: TouchEvent) {
-  const [first] = event.touches
-  touch = event.touches.length === 1 && first ? { x: first.clientX, y: first.clientY } : null
-}
-
-function onTouchEnd(event: TouchEvent) {
-  const end = event.changedTouches[0]
-  if (!touch || !end) return
-  const dx = end.clientX - touch.x
-  const dy = end.clientY - touch.y
-  touch = null
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1)
-}
+const swipe = useSwipe(step)
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (hasModifier(event)) return
   if (route.query.photo || document.querySelector('dialog[open]')) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   event.preventDefault()
@@ -94,8 +80,7 @@ onBeforeUnmount(() => {
       class="block h-[max(12rem,min(calc(100svh-14rem),46vw))] w-full"
       :aria-label="$t('photo.open', { n: index + 1 })"
       @click="open"
-      @touchstart.passive="onTouchStart"
-      @touchend.passive="onTouchEnd"
+      v-bind="swipe"
     >
       <span class="brush-photo relative block h-full w-full">
         <PhotoImage

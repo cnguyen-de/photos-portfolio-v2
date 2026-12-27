@@ -32,7 +32,6 @@
     "linkCopied": "Đã sao chép liên kết",
     "open": "Mở ảnh {n}",
     "alt": "Ảnh {n}",
-    "missing": "Không thể tải ảnh này.",
     "likeShort": "Thích",
     "pause": "Tạm dừng trình chiếu",
     "play": "Phát trình chiếu",
@@ -40,7 +39,7 @@
     "start": "Xem từng ảnh"
   },
   "album": {
-    "photo": "ảnh | ảnh",
+    "photo": "{n} ảnh | {n} ảnh",
     "empty": "Album này chưa có ảnh nào.",
     "emptyGallery": "Chưa có ảnh nào ở đây.",
     "none": "Chưa có album nào.",
@@ -106,8 +105,6 @@
     "removeHere": "Xóa khỏi đây",
     "deleteAll": "Xóa vĩnh viễn",
     "confirmDeleteAll": "Xóa vĩnh viễn {n} ảnh khỏi mọi nơi trên trang web? Không thể hoàn tác. | Xóa vĩnh viễn {n} ảnh khỏi mọi nơi trên trang web? Không thể hoàn tác.",
-    "photoActions": "Thao tác với {name}",
-    "albumActions": "Thao tác với {name}",
     "usedIn": "Hiển thị trong: {places}",
     "editSlideshow": "Sửa trình chiếu",
     "done": "Xong",
@@ -140,14 +137,14 @@
     "toSection": "Chuyển sang phần…",
     "noSection": "Không thuộc phần nào",
     "movedTo": "Đã chuyển sang {name}",
-    "sectionActions": "Thao tác với {name}",
     "sectionUp": "Chuyển phần này lên",
     "sectionDown": "Chuyển phần này xuống",
     "deleteSection": "Xóa phần này",
     "confirmDeleteSection": "Xóa phần “{name}”?",
     "sectionPhotosKept": "Chỉ tên và mô tả bị xóa. Ảnh vẫn ở trong album, phía trên phần đầu tiên.",
     "sectionDeleted": "Đã xóa phần này",
-    "sortHint": "Để tự sắp xếp album, hãy chọn lại “Thứ tự mặc định”."
+    "sortHint": "Để tự sắp xếp album, hãy chọn lại “Thứ tự mặc định”.",
+    "actionsFor": "Thao tác với {name}"
   },
   "stats": {
     "photos": "Ảnh",

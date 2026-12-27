@@ -32,7 +32,6 @@
     "linkCopied": "Link kopiert",
     "open": "Foto {n} öffnen",
     "alt": "Foto {n}",
-    "missing": "Dieses Bild konnte nicht geladen werden.",
     "likeShort": "Gefällt mir",
     "pause": "Diashow anhalten",
     "play": "Diashow starten",
@@ -40,7 +39,7 @@
     "start": "Fotos einzeln ansehen"
   },
   "album": {
-    "photo": "Foto | Fotos",
+    "photo": "{n} Foto | {n} Fotos",
     "empty": "Dieses Album enthält noch keine Fotos.",
     "emptyGallery": "Hier gibt es noch keine Fotos.",
     "none": "Es gibt noch keine Alben.",
@@ -106,8 +105,6 @@
     "removeHere": "Hier entfernen",
     "deleteAll": "Überall löschen",
     "confirmDeleteAll": "{n} Foto überall löschen? Das kann nicht rückgängig gemacht werden. | {n} Fotos überall löschen? Das kann nicht rückgängig gemacht werden.",
-    "photoActions": "Aktionen für {name}",
-    "albumActions": "Aktionen für {name}",
     "usedIn": "Zu sehen in: {places}",
     "editSlideshow": "Diashow bearbeiten",
     "done": "Fertig",
@@ -140,14 +137,14 @@
     "toSection": "In Abschnitt verschieben …",
     "noSection": "Ohne Abschnitt",
     "movedTo": "Nach {name} verschoben",
-    "sectionActions": "Aktionen für {name}",
     "sectionUp": "Abschnitt nach oben",
     "sectionDown": "Abschnitt nach unten",
     "deleteSection": "Abschnitt löschen",
     "confirmDeleteSection": "Abschnitt „{name}“ löschen?",
     "sectionPhotosKept": "Nur Titel und Text werden gelöscht. Die Fotos bleiben im Album, über dem ersten Abschnitt.",
     "sectionDeleted": "Abschnitt wurde gelöscht",
-    "sortHint": "Um die Alben selbst anzuordnen, wechseln Sie zurück zur Standardreihenfolge."
+    "sortHint": "Um die Alben selbst anzuordnen, wechseln Sie zurück zur Standardreihenfolge.",
+    "actionsFor": "Aktionen für {name}"
   },
   "stats": {
     "photos": "Fotos",

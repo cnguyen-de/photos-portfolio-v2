@@ -32,7 +32,6 @@
     "linkCopied": "Link copied",
     "open": "Open photo {n}",
     "alt": "Photo {n}",
-    "missing": "This image could not be loaded.",
     "likeShort": "Like",
     "pause": "Pause slideshow",
     "play": "Play slideshow",
@@ -40,7 +39,7 @@
     "start": "View photos one by one"
   },
   "album": {
-    "photo": "photo | photos",
+    "photo": "{n} photo | {n} photos",
     "empty": "This album has no photos yet.",
     "emptyGallery": "There are no photos here yet.",
     "none": "There are no albums yet.",
@@ -106,8 +105,6 @@
     "removeHere": "Remove from here",
     "deleteAll": "Delete everywhere",
     "confirmDeleteAll": "Delete {n} photo everywhere? This cannot be undone. | Delete {n} photos everywhere? This cannot be undone.",
-    "photoActions": "Actions for {name}",
-    "albumActions": "Actions for {name}",
     "usedIn": "Shown in: {places}",
     "editSlideshow": "Edit slideshow",
     "done": "Done",
@@ -140,14 +137,14 @@
     "toSection": "Move to section …",
     "noSection": "No section",
     "movedTo": "Moved to {name}",
-    "sectionActions": "Actions for {name}",
     "sectionUp": "Move section up",
     "sectionDown": "Move section down",
     "deleteSection": "Delete section",
     "confirmDeleteSection": "Delete the section “{name}”?",
     "sectionPhotosKept": "Only its title and text are deleted. The photos stay in the album, above the first section.",
     "sectionDeleted": "Section deleted",
-    "sortHint": "To arrange the albums yourself, switch back to the default order."
+    "sortHint": "To arrange the albums yourself, switch back to the default order.",
+    "actionsFor": "Actions for {name}"
   },
   "stats": {
     "photos": "Photos",

@@ -33,7 +33,7 @@ const cover = useTemplateRef('cover')
     </h3>
     <p class="text-muted mt-1 text-base">
       <template v-if="album.photoCount">
-        {{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}
+        {{ $t('album.photo', album.photoCount) }}
       </template>
       <!-- visitors never get to see this card -->
       <template v-else>{{ $t('admin.hiddenAlbum') }}</template>

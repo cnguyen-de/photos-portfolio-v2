@@ -60,12 +60,7 @@ const adminActions = computed<Action[]>(() =>
 
 <template>
   <div>
-    <div v-if="error" class="page flex flex-col items-center gap-4">
-      <p role="alert">{{ $t('common.error') }}</p>
-      <button type="button" class="btn btn-primary" @click="refresh()">
-        {{ $t('album.retry') }}
-      </button>
-    </div>
+    <LoadError v-if="error" class="page" @retry="refresh()" />
     <section v-else-if="arranging" class="page">
       <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <h1 class="page-title brush-line">{{ $t('admin.editSlideshow') }}</h1>

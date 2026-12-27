@@ -30,21 +30,7 @@ function onImageClick(event: MouseEvent) {
   step(event.clientX > left + width / 2 ? 1 : -1)
 }
 
-let touch: { x: number; y: number } | null = null
-
-function onTouchStart(event: TouchEvent) {
-  const [first] = event.touches
-  touch = event.touches.length === 1 && first ? { x: first.clientX, y: first.clientY } : null
-}
-
-function onTouchEnd(event: TouchEvent) {
-  const end = event.changedTouches[0]
-  if (!touch || !end) return
-  const dx = end.clientX - touch.x
-  const dy = end.clientY - touch.y
-  touch = null
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1)
-}
+const swipe = useSwipe(step)
 
 const sharePhoto = () => share(window.location.href)
 
@@ -61,7 +47,7 @@ function trapFocus(event: KeyboardEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (hasModifier(event)) return
   // a menu opened on top of the viewer handles its own keys
   if (document.querySelector('dialog[open]')) return
   if (event.key === 'Escape') emit('close')
@@ -129,7 +115,7 @@ const arrow =
         v-if="onManage"
         type="button"
         class="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/15"
-        :aria-label="$t('admin.photoActions', { name: photo.name })"
+        :aria-label="$t('admin.actionsFor', { name: photo.name })"
         @click="onManage(photo.id)"
       >
         <AppIcon name="more" />
@@ -154,11 +140,7 @@ const arrow =
       </button>
     </div>
     <!-- only here, or swiping through the small photos below would also turn the page -->
-    <div
-      class="relative min-h-0 grow"
-      @touchstart.passive="onTouchStart"
-      @touchend.passive="onTouchEnd"
-    >
+    <div class="relative min-h-0 grow" v-bind="swipe">
       <div
         class="@container-size flex h-full touch-pinch-zoom items-center justify-center"
         @click.self="emit('close')"

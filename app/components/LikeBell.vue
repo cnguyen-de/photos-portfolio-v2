@@ -40,7 +40,7 @@ async function show() {
 }
 
 const link = ({ photo, place }: LikeNewsDto['items'][number]) => ({
-  path: { homepage: '/', gallery: '/gallery', album: `/albums/${place.slug}` }[place.kind],
+  path: placePath(place),
   query: { photo: photo.id },
 })
 

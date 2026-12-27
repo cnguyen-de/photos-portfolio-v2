@@ -4,7 +4,7 @@ export function useAdminTools() {
   // Without a default, which would be written to the browser of every visitor.
   const hidden = useCookie<boolean | null>('hide_tools', {
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 365,
+    maxAge: YEAR,
   })
   return {
     isAdmin: loggedIn,

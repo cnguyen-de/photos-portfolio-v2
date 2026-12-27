@@ -13,7 +13,7 @@ const open = useOpenPhoto()
     </div>
     <div v-if="photos[0]" class="flex flex-wrap items-center gap-x-6 gap-y-3 lg:justify-end">
       <span class="text-muted text-base">
-        {{ photos.length }} {{ $t('album.photo', photos.length) }}
+        {{ $t('album.photo', photos.length) }}
       </span>
       <button type="button" class="btn btn-primary text-base" @click="open(photos[0].id)">
         <AppIcon name="play" />

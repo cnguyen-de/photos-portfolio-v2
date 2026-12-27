@@ -9,9 +9,7 @@ const { t, locale } = useI18n()
 const editor = injectCollectionEditor()!
 const info = ref<PhotoInfoDto>()
 
-const photo = computed(() =>
-  editor.collection.value?.photos.find((item) => item.id === props.photoId)
-)
+const photo = computed(() => editor.photoOf(props.photoId))
 /** The photos it can change places with. */
 const near = computed(() => editor.around(props.photoId))
 const index = computed(() => near.value.indexOf(props.photoId))
@@ -41,33 +39,26 @@ const actions = computed<Action[]>(() => {
     icon: 'edit',
     run: () => (editor.dialog.value = { kind: 'describe', ids }),
   })
-  const isFirst = at <= 0
-  const isLast = at >= near.value.length - 1
   list.push(
-    {
-      label: t('admin.earlier'),
-      icon: 'left',
-      stay: true,
-      disabled: isFirst,
-      run: () => editor.moveTo(props.photoId, at - 1),
-    },
-    {
-      label: t('admin.later'),
-      icon: 'right',
-      stay: true,
-      disabled: isLast,
-      run: () => editor.moveTo(props.photoId, at + 1),
-    },
+    ...stepActions(
+      [
+        { label: t('admin.earlier'), icon: 'left' },
+        { label: t('admin.later'), icon: 'right' },
+      ],
+      at,
+      near.value.length,
+      (place) => editor.moveTo(props.photoId, place)
+    ),
     {
       label: t('admin.showFirst'),
       icon: 'first',
-      disabled: isFirst,
+      disabled: at <= 0,
       run: () => editor.toFront(ids),
     },
     {
       label: t('admin.last'),
       icon: 'last',
-      disabled: isLast,
+      disabled: at >= near.value.length - 1,
       run: () => editor.moveTo(props.photoId, near.value.length - 1),
     }
   )

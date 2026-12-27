@@ -88,7 +88,7 @@ onMounted(() =>
         <AlbumThumb :cover-id="album.coverId" />
         <span class="min-w-0 grow break-words group-hover:underline">{{ album.title }}</span>
         <span class="text-muted shrink-0 text-base">
-          {{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}
+          {{ $t('album.photo', album.photoCount) }}
         </span>
         <AppIcon
           name="right"

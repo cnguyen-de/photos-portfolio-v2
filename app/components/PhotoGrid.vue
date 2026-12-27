@@ -74,23 +74,16 @@ onMounted(() => {
           />
         </button>
         <template v-if="editor">
-          <button
-            type="button"
-            class="absolute top-2 left-2 rounded-lg"
-            :aria-pressed="editor.selected.value.includes(photo.id)"
-            :aria-label="$t('album.select', { name: photo.name })"
-            @click="editor.toggle(photo.id, $event.shiftKey)"
-          >
-            <TileCheck :checked="editor.selected.value.includes(photo.id)" />
-          </button>
-          <button
-            type="button"
-            class="btn-icon absolute top-2 right-2"
-            :aria-label="$t('admin.photoActions', { name: photo.name })"
+          <SelectButton
+            :name="photo.name"
+            :checked="editor.selected.value.includes(photo.id)"
+            @toggle="(range) => editor?.toggle(photo.id, range)"
+          />
+          <MoreButton
+            :name="photo.name"
+            class="absolute top-2 right-2"
             @click="editor.dialog.value = { kind: 'photo', ids: [photo.id] }"
-          >
-            <AppIcon name="more" />
-          </button>
+          />
         </template>
         <LikeButton :photo="photo" on-photo class="absolute right-2 bottom-2" />
       </div>

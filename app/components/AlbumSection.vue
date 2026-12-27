@@ -27,20 +27,15 @@ const actions = computed<Action[]>(() => {
       icon: 'images',
       run: () => (editor.dialog.value = { kind: 'choose', sectionId: id }),
     },
-    {
-      label: t('admin.sectionUp'),
-      icon: 'up',
-      stay: true,
-      disabled: index.value <= 0,
-      run: () => editor.moveSection(id, index.value - 1),
-    },
-    {
-      label: t('admin.sectionDown'),
-      icon: 'down',
-      stay: true,
-      disabled: index.value >= sections.value.length - 1,
-      run: () => editor.moveSection(id, index.value + 1),
-    },
+    ...stepActions(
+      [
+        { label: t('admin.sectionUp'), icon: 'up' },
+        { label: t('admin.sectionDown'), icon: 'down' },
+      ],
+      index.value,
+      sections.value.length,
+      (place) => editor.moveSection(id, place)
+    ),
     {
       label: t('admin.deleteSection'),
       icon: 'trash',
@@ -71,15 +66,12 @@ function onDelete() {
       <h2 :id="`title-${section.id}`" class="brush-line min-w-0 text-2xl break-words sm:text-3xl">
         {{ section.title }}
       </h2>
-      <button
+      <MoreButton
         v-if="tools"
-        type="button"
-        class="btn-icon bg-soft shrink-0"
-        :aria-label="$t('admin.sectionActions', { name: section.title })"
+        :name="section.title"
+        class="bg-soft shrink-0"
         @click="open = 'menu'"
-      >
-        <AppIcon name="more" />
-      </button>
+      />
     </div>
     <p
       v-if="section.description"
