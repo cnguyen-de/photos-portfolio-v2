@@ -64,7 +64,8 @@ async function share() {
 
 function trapFocus(event: KeyboardEvent) {
   const items = [
-    ...(dialog.value?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []),
+    ...(dialog.value?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex]') ??
+      []),
   ].filter((item) => item.checkVisibility())
   const at = items.indexOf(document.activeElement as HTMLElement)
   const edge = event.shiftKey ? 0 : items.length - 1
@@ -204,6 +205,15 @@ const arrow =
         <AppIcon name="right" class="h-7! w-7!" />
       </button>
     </div>
+    <!-- can be focused, because a long text scrolls -->
+    <p
+      v-if="photo.description"
+      :key="photo.id"
+      tabindex="0"
+      class="mx-auto max-h-[22vh] w-fit max-w-prose shrink-0 overflow-y-auto px-4 py-2 text-base break-words whitespace-pre-wrap text-white focus-visible:outline-offset-[-3px]"
+    >
+      {{ photo.description }}
+    </p>
     <AlbumLinks
       v-if="linkAlbums && photo.albums.length"
       :albums="photo.albums"

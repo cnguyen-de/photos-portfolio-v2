@@ -59,49 +59,51 @@ onMounted(() => {
       ]"
       v-bind="editor ? tile(photo.id) : {}"
     >
-      <button
-        type="button"
-        class="block w-full overflow-hidden"
-        :aria-label="
-          selecting ? $t('album.select', { name: photo.name }) : $t('photo.open', { n: i + 1 })
-        "
-        :aria-pressed="selecting ? editor?.selected.value.includes(photo.id) : undefined"
-        @click="onPhoto(photo, $event)"
-      >
-        <PhotoImage
-          :photo="photo"
-          :data-photo="photo.id"
-          :sizes="`(min-width: 640px) max(${Math.round(ratio(photo) * 24)}vw, 300px), 100vw`"
-          alt=""
-          class="h-auto w-full transition-[filter] duration-300 hover:brightness-110"
-        />
-      </button>
-      <template v-if="editor">
+      <div class="relative">
         <button
           type="button"
-          class="absolute top-2 left-2 rounded-lg"
-          :aria-pressed="editor.selected.value.includes(photo.id)"
-          :aria-label="$t('album.select', { name: photo.name })"
-          @click="editor.toggle(photo.id, $event.shiftKey)"
+          class="block w-full overflow-hidden"
+          :aria-label="
+            selecting ? $t('album.select', { name: photo.name }) : $t('photo.open', { n: i + 1 })
+          "
+          :aria-pressed="selecting ? editor?.selected.value.includes(photo.id) : undefined"
+          @click="onPhoto(photo, $event)"
         >
-          <TileCheck :checked="editor.selected.value.includes(photo.id)" />
+          <PhotoImage
+            :photo="photo"
+            :data-photo="photo.id"
+            :sizes="`(min-width: 640px) max(${Math.round(ratio(photo) * 24)}vw, 300px), 100vw`"
+            alt=""
+            class="h-auto w-full transition-[filter] duration-300 hover:brightness-110"
+          />
         </button>
-        <button
-          type="button"
-          class="btn-icon absolute top-2 right-2"
-          :aria-label="$t('admin.photoActions', { name: photo.name })"
-          @click="editor.dialog.value = { kind: 'photo', ids: [photo.id] }"
-        >
-          <AppIcon name="more" />
-        </button>
-      </template>
-      <LikeButton
-        :photo="photo"
-        on-photo
-        class="absolute right-2"
-        :class="linkAlbums ? 'bottom-12' : 'bottom-2'"
-      />
-      <figcaption v-if="linkAlbums"><AlbumLinks :albums="photo.albums" /></figcaption>
+        <template v-if="editor">
+          <button
+            type="button"
+            class="absolute top-2 left-2 rounded-lg"
+            :aria-pressed="editor.selected.value.includes(photo.id)"
+            :aria-label="$t('album.select', { name: photo.name })"
+            @click="editor.toggle(photo.id, $event.shiftKey)"
+          >
+            <TileCheck :checked="editor.selected.value.includes(photo.id)" />
+          </button>
+          <button
+            type="button"
+            class="btn-icon absolute top-2 right-2"
+            :aria-label="$t('admin.photoActions', { name: photo.name })"
+            @click="editor.dialog.value = { kind: 'photo', ids: [photo.id] }"
+          >
+            <AppIcon name="more" />
+          </button>
+        </template>
+        <LikeButton :photo="photo" on-photo class="absolute right-2 bottom-2" />
+      </div>
+      <figcaption v-if="photo.description || linkAlbums">
+        <span v-if="photo.description" class="mt-1.5 line-clamp-2 text-base break-words">
+          {{ photo.description }}
+        </span>
+        <AlbumLinks v-if="linkAlbums" :albums="photo.albums" />
+      </figcaption>
     </figure>
     <!-- keeps the photos of an unfinished last row at their normal height -->
     <i class="grow-[999]" aria-hidden="true" />

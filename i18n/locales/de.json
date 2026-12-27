@@ -131,7 +131,9 @@
     "dropOnAlbum": "Legen Sie die Fotos auf einem Album ab, um sie dort hinzuzufügen.",
     "hiddenAlbum": "Leer, daher nur für Sie sichtbar",
     "slideshow": "Diashow der Startseite",
-    "nothingToChoose": "Noch kein anderes Album enthält Fotos."
+    "nothingToChoose": "Noch kein anderes Album enthält Fotos.",
+    "addText": "Beschreibung hinzufügen",
+    "editText": "Beschreibung bearbeiten"
   },
   "stats": {
     "photos": "Fotos",

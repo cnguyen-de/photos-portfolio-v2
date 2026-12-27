@@ -5,6 +5,7 @@ export interface PhotoDto {
   name: string
   width: number
   height: number
+  description: string
   likes: number
   /** Whether the visitor making the request likes this photo. */
   liked: boolean

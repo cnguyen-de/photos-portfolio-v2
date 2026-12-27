@@ -138,6 +138,39 @@ test('a photo becomes the cover without moving', async ({ admin, album }) => {
   await expect(cover).toHaveAttribute('data-cover', album.photoIds[1]!)
 })
 
+test('a photo gets a description that visitors can read', async ({
+  admin,
+  album,
+  page: visitor,
+}) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  await photoAction(page, '27ae60.jpg', 'Add description')
+  const text = page.getByRole('dialog').getByRole('textbox', { name: 'Text' })
+  await expect(text).toBeFocused()
+  await text.fill('Early morning\nat the lake')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await expect(page.locator('figcaption')).toHaveText('Early morning at the lake')
+
+  await visitor.setViewportSize({ width: 320, height: 480 })
+  await visitor.goto(`${album.path}?photo=${album.photoIds[0]}`)
+  const viewer = visitor.getByRole('dialog')
+  await expect(viewer).toHaveAccessibleName('Photo 1')
+  await expect(viewer.getByText('at the lake')).toHaveCount(0)
+  await visitor.keyboard.press('ArrowRight')
+  await expect(viewer.getByText('at the lake')).toBeInViewport({ ratio: 1 })
+  await expectUsable(visitor, 'viewer with a description')
+  await visitor.keyboard.press('Escape')
+  await expect(visitor.locator('figcaption')).toHaveText('Early morning at the lake')
+
+  await photoAction(page, '27ae60.jpg', 'Edit description')
+  await expect(text).toHaveValue('Early morning\nat the lake')
+  await text.fill('')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.locator('figcaption')).toHaveCount(0)
+})
+
 test('selected photos move together', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)
@@ -164,8 +197,8 @@ test('selected photos move together', async ({ admin, album }) => {
 test('photos and albums are selected with taps, shift and Escape', async ({ admin, album }) => {
   const page = await admin.newPage()
   await page.goto(album.path)
-  const photos = page.locator('figure > button:first-child')
-  const chosen = page.locator('figure > button:first-child[aria-pressed=true]')
+  const photos = page.locator('figure button:first-child')
+  const chosen = page.locator('figure button:first-child[aria-pressed=true]')
   await page
     .getByRole('button', { name: /^Select / })
     .first()

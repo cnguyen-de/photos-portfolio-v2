@@ -92,6 +92,11 @@ async function onChosen() {
         :photo-id="dialog.ids[0]!"
         @close="dialog = null"
       />
+      <PhotoTextDialog
+        v-else-if="dialog.kind === 'describe'"
+        :photo-id="dialog.ids[0]!"
+        @close="dialog = null"
+      />
       <AddToDialog v-else-if="dialog.kind === 'addTo'" :ids="dialog.ids" @close="dialog = null" />
       <RemovePhotosDialog
         v-else-if="dialog.kind === 'remove'"

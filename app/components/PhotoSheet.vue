@@ -34,6 +34,11 @@ const actions = computed<Action[]>(() => {
     })
   }
   const collection = editor.collection.value
+  list.push({
+    label: t(photo.value?.description ? 'admin.editText' : 'admin.addText'),
+    icon: 'edit',
+    run: () => (editor.dialog.value = { kind: 'describe', ids }),
+  })
   const isFirst = at <= 0
   const isLast = at >= editor.ids.value.length - 1
   list.push(

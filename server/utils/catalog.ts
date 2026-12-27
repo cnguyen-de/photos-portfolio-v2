@@ -24,6 +24,7 @@ const photoColumns = (visitorId: string) => ({
   name: photos.name,
   width: photos.width,
   height: photos.height,
+  description: photos.description,
   likes: sql<number>`(select count(*) from ${likes} where ${likes.photoId} = ${photos.id})`,
   liked:
     sql<boolean>`exists (select 1 from ${likes} where ${likes.photoId} = ${photos.id} and ${likes.visitorId} = ${visitorId})`.mapWith(
@@ -127,6 +128,10 @@ export async function updateAlbum(
 ) {
   const where = and(eq(collections.id, id), eq(collections.kind, 'album'))
   return (await db.update(collections).set(patch).where(where)).meta.changes > 0
+}
+
+export async function updatePhoto(db: Db, id: string, patch: { description: string }) {
+  return (await db.update(photos).set(patch).where(eq(photos.id, id))).meta.changes > 0
 }
 
 type NewPhoto = Omit<typeof photos.$inferInsert, 'createdAt'>

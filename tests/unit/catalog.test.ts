@@ -20,6 +20,7 @@ import {
   setLike,
   setOrder,
   updateAlbum,
+  updatePhoto,
 } from '../../server/utils/catalog.ts'
 import type { Db } from '../../server/utils/db'
 import { testStore } from './helpers'
@@ -108,6 +109,19 @@ test('a chosen cover stays the cover until it leaves the album', async () => {
   await updateAlbum(db, album.id, { coverId: 'c' })
   await deletePhotos(db, ['c'])
   expect(await cover()).toBe('a')
+})
+
+test('the description of a photo is the same everywhere', async () => {
+  const { db } = await testStore()
+  const album = await createAlbum(db, 'Hanoi')
+  await seed(db, ['a'], album.id)
+  await addPhotos(db, 'gallery', ['a'])
+  expect((await getCollection(db, album.id))?.photos[0]?.description).toBe('')
+  expect(await updatePhoto(db, 'a', { description: 'Sunrise' })).toBe(true)
+  expect(await updatePhoto(db, 'nope', { description: 'Sunrise' })).toBe(false)
+  for (const id of [album.id, 'gallery']) {
+    expect((await getCollection(db, id))?.photos[0]?.description).toBe('Sunrise')
+  }
 })
 
 test('adding a photo twice or an unknown photo changes nothing', async () => {

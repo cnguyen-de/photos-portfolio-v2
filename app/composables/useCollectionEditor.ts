@@ -12,7 +12,9 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
 
   /** The one dialog that is open, with the photos it is about. */
   const dialog = ref<
-    { kind: 'photo' | 'addTo' | 'remove' | 'deleteAll'; ids: string[] } | { kind: 'choose' } | null
+    | { kind: 'photo' | 'describe' | 'addTo' | 'remove' | 'deleteAll'; ids: string[] }
+    | { kind: 'choose' }
+    | null
   >(null)
 
   const id = computed(() => collection.value?.id ?? '')
