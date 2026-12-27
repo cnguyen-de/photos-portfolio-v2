@@ -1,12 +1,10 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, expectUsable, image, test } from './helpers'
+import { createAlbum, dock, expect, expectAccessible, expectUsable, image, test } from './helpers'
 
 const RED = 'c0392b.jpg'
 const GREEN = '27ae60.jpg'
 const BLUE = '2980b9.jpg'
 
-const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
 const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 const tile = (page: Page, name: string) =>
   page.locator('figure').filter({ has: page.locator(`button[aria-label="Select ${name}"]`) })
@@ -109,10 +107,7 @@ test('an album is divided into sections', async ({ admin, album, page: visitor }
 })
 
 test('photos are added straight to a section', async ({ admin, album }) => {
-  const other = await admin.request.post('/api/admin/collections', {
-    data: { title: `Divided ${album.id}` },
-  })
-  const { id, slug } = (await other.json()) as { id: string; slug: string }
+  const { id, slug } = await createAlbum(admin.request, `Divided ${album.id}`)
   for (const title of ['Autumn', 'Winter']) {
     await admin.request.post(`/api/admin/collections/${id}/sections`, { data: { title } })
   }
@@ -183,10 +178,7 @@ test('sections fit on small screens and pass the accessibility checks', async ({
       await page.goto(path)
       await section(page, 'Winter').waitFor({ state: 'attached' })
       await page.waitForLoadState('networkidle')
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      expect(violations.map((item) => `${item.id}: ${item.nodes[0]?.html}`)).toEqual([])
+      await expectAccessible(page, path)
     }
   }
 })

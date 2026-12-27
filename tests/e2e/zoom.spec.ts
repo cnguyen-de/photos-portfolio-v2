@@ -1,5 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, expectUsable, test } from './helpers'
+import { expect, expectAccessible, expectUsable, test } from './helpers'
 
 // Browser zoom divides the CSS viewport, so a 1280x720 screen at 200% lays out as 640x360.
 const zoomed = {
@@ -110,13 +109,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     ]) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-      const found = violations.flatMap((item) =>
-        item.nodes.map((node) => `${item.id}: ${node.html.slice(0, 140)}`)
-      )
-      expect(found, path).toEqual([])
+      await expectAccessible(page, path)
     }
   })
 }

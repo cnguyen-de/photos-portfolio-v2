@@ -1,7 +1,16 @@
 import type { Page, Route } from '@playwright/test'
-import { expect, expectUsable, image, test, upload } from './helpers'
+import {
+  createAlbum,
+  deleteAlbums,
+  dock,
+  draggedPhoto,
+  expect,
+  expectUsable,
+  image,
+  test,
+  upload,
+} from './helpers'
 
-const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
 async function names(page: Page) {
   const tiles = page.getByRole('button', { name: /^Select / })
   await tiles.first().waitFor()
@@ -316,9 +325,7 @@ test('nothing hidden by the search can be deleted', async ({ admin, album }) => 
   // the search only shows with many albums
   const ids: string[] = []
   for (let i = 0; i < 7; i++) {
-    const data = { title: `Search ${i} ${album.id}` }
-    const response = await admin.request.post('/api/admin/collections', { data })
-    ids.push(((await response.json()) as { id: string }).id)
+    ids.push((await createAlbum(admin.request, `Search ${i} ${album.id}`)).id)
   }
   await page.goto('/albums')
   const search = page.getByRole('searchbox', { name: 'Search albums' })
@@ -340,7 +347,7 @@ test('nothing hidden by the search can be deleted', async ({ admin, album }) => 
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled()
   await expect(page.getByText('1 album deleted')).toBeVisible()
   await expect(search).toBeVisible()
-  await admin.request.post('/api/admin/collections/delete', { data: { ids } })
+  await deleteAlbums(admin.request, ids)
 })
 
 test('an upload does not undo a move in the overview', async ({ admin, album }) => {
@@ -349,8 +356,7 @@ test('an upload does not undo a move in the overview', async ({ admin, album }) 
   const order = async () =>
     (await names(page)).filter((name) => name === album.title || name === other)
   const other = `Second ${album.id}`
-  const response = await admin.request.post('/api/admin/collections', { data: { title: other } })
-  const { id } = (await response.json()) as { id: string }
+  const { id } = await createAlbum(admin.request, other)
   const ids = [album.id, id]
   await admin.request.post('/api/admin/collections/order', { data: { ids } })
   let hold = false
@@ -368,19 +374,14 @@ test('an upload does not undo a move in the overview', async ({ admin, album }) 
 
   // the list that follows the upload is asked for before the move and arrives after it
   hold = true
-  const bytes = [...(await image('#273c75'))]
-  const files = await page.evaluateHandle((content) => {
-    const transfer = new DataTransfer()
-    transfer.items.add(new File([new Uint8Array(content)], 'late.jpg', { type: 'image/jpeg' }))
-    return transfer
-  }, bytes)
+  const files = await draggedPhoto(page, 'late.jpg', '#273c75')
   await page.getByRole('link', { name: other }).dispatchEvent('drop', { dataTransfer: files })
   await expect.poll(() => held).toBe(true)
   await photoAction(page, other, 'Show first')
   await expect.poll(async () => (await order())[0]).toBe(other)
   await expect(page.getByRole('link', { name: other })).toContainText('1 photo')
   expect(await order()).toEqual([other, album.title])
-  await admin.request.post('/api/admin/collections/delete', { data: { ids: [id] } })
+  await deleteAlbums(admin.request, [id])
 })
 
 test('photos are dropped onto an album in the overview', async ({ admin, album }) => {
@@ -388,12 +389,7 @@ test('photos are dropped onto an album in the overview', async ({ admin, album }
   await page.goto('/albums')
   const card = page.getByRole('link', { name: album.title })
   await expect(card).toContainText('3 photos')
-  const bytes = [...(await image('#d35400'))]
-  const files = await page.evaluateHandle((content) => {
-    const transfer = new DataTransfer()
-    transfer.items.add(new File([new Uint8Array(content)], 'drop.jpg', { type: 'image/jpeg' }))
-    return transfer
-  }, bytes)
+  const files = await draggedPhoto(page, 'drop.jpg', '#d35400')
   await page.locator('h1').dispatchEvent('drop', { dataTransfer: files })
   await expect(page.getByText('Drop the photos onto an album')).toBeVisible()
   await card.dispatchEvent('drop', { dataTransfer: files })
@@ -512,8 +508,7 @@ test('albums are reordered by dragging and from their menu', async ({ admin }) =
   const titles = ['One', 'Two', 'Three'].map((title) => `${title} ${stamp}`)
   const ids: string[] = []
   for (const title of titles) {
-    const response = await admin.request.post('/api/admin/collections', { data: { title } })
-    ids.push(((await response.json()) as { id: string }).id)
+    ids.push((await createAlbum(admin.request, title)).id)
   }
   const [one, two, three] = titles as [string, string, string]
   await page.route('**/api/albums', async (route) =>
@@ -542,7 +537,7 @@ test('albums are reordered by dragging and from their menu', async ({ admin }) =
   await expect(page.getByRole('dialog', { name: two }).getByRole('status')).toBeVisible()
   await page.reload()
   await expect.poll(order).toEqual([three, two, one])
-  await admin.request.post('/api/admin/collections/delete', { data: { ids } })
+  await deleteAlbums(admin.request, ids)
 })
 
 test('albums are sorted by date, last change and name', async ({ admin, page: visitor }) => {
@@ -551,8 +546,7 @@ test('albums are sorted by date, last change and name', async ({ admin, page: vi
   const [bridge10, light, bridge9] = titles as [string, string, string]
   const ids: string[] = []
   for (const title of titles) {
-    const response = await admin.request.post('/api/admin/collections', { data: { title } })
-    ids.push(((await response.json()) as { id: string }).id)
+    ids.push((await createAlbum(admin.request, title)).id)
     await upload(admin.request, ids.at(-1)!, 'a.jpg', '#e1b12c')
   }
   await admin.request.patch(`/api/admin/collections/${ids[1]}`, { data: { description: 'New' } })
@@ -585,7 +579,7 @@ test('albums are sorted by date, last change and name', async ({ admin, page: vi
   await expect.poll(() => order(visitor)).toEqual([light, bridge9, bridge10])
   await visitor.reload()
   await expect.poll(() => order(visitor)).toEqual([bridge10, light, bridge9])
-  await admin.request.post('/api/admin/collections/delete', { data: { ids } })
+  await deleteAlbums(admin.request, ids)
 })
 
 test('the admin sees new likes and opens the photo', async ({ admin, album, browser }) => {

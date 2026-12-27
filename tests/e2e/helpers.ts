@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import {
   type APIRequestContext,
   type BrowserContext,
@@ -32,6 +33,32 @@ export async function upload(
   return ((await response.json()) as { id: string }).id
 }
 
+export async function createAlbum(request: APIRequestContext, title: string) {
+  const response = await request.post('/api/admin/collections', { data: { title } })
+  expect(response.status()).toBe(201)
+  return (await response.json()) as { id: string; slug: string }
+}
+
+export const deleteAlbums = (request: APIRequestContext, ids: string[]) =>
+  request.post('/api/admin/collections/delete', { data: { ids } })
+
+/** The bar with the editing tools at the bottom of a page. */
+export const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
+
+/** A photo as it arrives when it is dragged in from a folder. */
+export async function draggedPhoto(page: Page, name: string, color: string) {
+  const content = [...(await image(color))]
+  return page.evaluateHandle(
+    (file) => {
+      const transfer = new DataTransfer()
+      const bytes = new Uint8Array(file.content)
+      transfer.items.add(new File([bytes], file.name, { type: 'image/jpeg' }))
+      return transfer
+    },
+    { name, content }
+  )
+}
+
 interface Album {
   id: string
   path: string
@@ -49,15 +76,13 @@ export const test = base.extend<{ admin: BrowserContext; album: Album }>({
   },
   album: async ({ admin }, use, info) => {
     const title = `${info.title} ${info.testId}`.slice(0, 190)
-    const response = await admin.request.post('/api/admin/collections', { data: { title } })
-    expect(response.status()).toBe(201)
-    const { id, slug } = (await response.json()) as { id: string; slug: string }
+    const { id, slug } = await createAlbum(admin.request, title)
     const photoIds: string[] = []
     for (const color of ['#c0392b', '#27ae60', '#2980b9']) {
       photoIds.push(await upload(admin.request, id, `${color.slice(1)}.jpg`, color))
     }
     await use({ id, path: `/albums/${slug}`, title, photoIds })
-    await admin.request.post('/api/admin/collections/delete', { data: { ids: [id] } })
+    await deleteAlbums(admin.request, [id])
   },
 })
 
@@ -82,6 +107,16 @@ export async function expectUsable(page: Page, where: string) {
     }
   }, MIN_TARGET)
   expect(report, where).toEqual({ overflow: 0, small: [], cut: [] })
+}
+
+export async function expectAccessible(page: Page, where: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  const found = violations.flatMap((item) =>
+    item.nodes.map((node) => `${item.id}: ${node.html.slice(0, 140)}`)
+  )
+  expect(found, where).toEqual([])
 }
 
 export { expect }
