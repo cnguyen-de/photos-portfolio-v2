@@ -26,8 +26,8 @@ const cover = useTemplateRef('cover')
         @contextmenu.prevent
       />
     </div>
-    <h3 class="mt-4 text-xl break-words">
-      <span class="group-hover:brush group-focus-visible:brush inline-block max-w-full">
+    <h3 class="mx-[-0.5em] mt-3.5 text-xl leading-normal break-words">
+      <span class="brush-room group-hover:brush group-focus-visible:brush">
         {{ album.title }}
       </span>
     </h3>

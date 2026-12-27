@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers'
 import sharp from 'sharp'
 
 test('every page answers and keeps the console clean', async ({ page }) => {
@@ -100,6 +100,52 @@ test('the brush stroke stays behind the current menu entry while scrolling', asy
     window.scrollTo(0, 900)
   })
   await expect.poll(darkest).toBeGreaterThan(0.4)
+})
+
+test('the brush stroke reaches behind the first and last letter of every line', async ({
+  page,
+  admin,
+  album,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const card = page.locator(`a[href="${album.path}"]`)
+  const text = card.locator('h3 span')
+  const lines = () =>
+    text.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element.firstChild!)
+      return [...range.getClientRects()]
+        .filter(({ width }) => width > 12)
+        .map(({ x, y, width, height }) => ({ x, y, width, height }))
+    })
+  for (const [title, count] of [
+    ['Biển', 1],
+    ['Quang Binh 2021.01', 1],
+    ['Mù Căng Chải. Thu hoạch lúa 2020.10', 2],
+  ] as const) {
+    await admin.request.patch(`/api/admin/collections/${album.id}`, { data: { title } })
+    await page.goto('/albums')
+    await text.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const before = await lines()
+    expect(before, title).toHaveLength(count)
+    await card.hover()
+    // only the paint is left to see
+    await text.evaluate((element) => element.style.setProperty('color', 'transparent'))
+    const after = await lines()
+    expect(after.map(({ width }) => width)).toEqual(before.map(({ width }) => width))
+    for (const line of after) {
+      const letter = { y: line.y + line.height * 0.25, width: 10, height: line.height * 0.55 }
+      for (const x of [line.x, line.x + line.width - letter.width]) {
+        const { data } = await sharp(await page.screenshot({ clip: { x, ...letter } }))
+          .greyscale()
+          .raw()
+          .toBuffer({ resolveWithObject: true })
+        const painted = data.filter((value) => value < 60).length / data.length
+        expect(painted, `${title} at ${Math.round(x)}, ${Math.round(line.y)}`).toBeGreaterThan(0.93)
+      }
+    }
+  }
 })
 
 test.describe('with a Vietnamese browser', () => {

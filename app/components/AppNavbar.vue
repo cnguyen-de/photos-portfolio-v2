@@ -37,6 +37,7 @@ const isCurrent = (path: string) => route.path === path || route.path.startsWith
           class="flex min-h-10 min-w-10 items-center px-2.5 text-base font-semibold sm:px-3.5"
         >
           <span
+            class="brush-room mx-[-0.5em]"
             :class="
               isCurrent(link.to)
                 ? 'brush italic'

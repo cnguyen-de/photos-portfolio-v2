@@ -100,20 +100,26 @@ html {
   }
 }
 
-/* A stroke of ink behind paper-coloured text, painted from left to right when it appears. */
+/*
+ * A stroke of ink behind paper-coloured text, painted from left to right when it appears. Every line
+ * of a wrapped text gets its own. The ragged ends would grow with the length of the line, so a short
+ * stroke at each end keeps them small, or the first and last letter would stand on bare paper.
+ * Belongs on an inline element that always has `brush-room`.
+ */
 @utility brush {
-  position: relative;
-  isolation: isolate;
   color: var(--color-paper);
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -0.25rem -0.55rem;
-    z-index: -1;
-    background: var(--color-ink);
-    mask: var(--stroke) center / 100% 100% no-repeat;
-    animation: paint 0.5s cubic-bezier(0.5, 0, 0.5, 1) both;
-  }
+  background:
+    var(--stroke-ink) left / min(100%, 3.5em) 100% no-repeat,
+    var(--stroke-ink) left / 100% 100% no-repeat,
+    var(--stroke-ink) right / min(100%, 3.5em) 100% no-repeat;
+  animation: paint-lines 0.5s cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+/* The space that the stroke needs around each line, also while it is not there. */
+@utility brush-room {
+  padding: 0.2em 0.5em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* The same stroke, thin, under a title. */
@@ -156,6 +162,20 @@ html {
   }
   to {
     clip-path: inset(0);
+  }
+}
+@keyframes paint-lines {
+  from {
+    background-size:
+      0 100%,
+      0 100%,
+      0 100%;
+  }
+  70% {
+    background-size:
+      min(100%, 3.5em) 100%,
+      80% 100%,
+      0 100%;
   }
 }
 @keyframes paint-photo {

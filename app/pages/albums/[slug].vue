@@ -98,8 +98,8 @@ async function onSaved() {
     <NuxtLink v-if="next" :to="`/albums/${next.slug}`" class="group mt-16 block">
       <div class="page mb-6">
         <p class="text-muted text-lg">{{ $t('album.next') }}</p>
-        <h2 class="mt-1 text-3xl break-words sm:text-4xl">
-          <span class="group-hover:brush group-focus-visible:brush inline-block max-w-full">
+        <h2 class="mx-[-0.5em] text-3xl leading-normal! break-words sm:text-4xl">
+          <span class="brush-room group-hover:brush group-focus-visible:brush">
             {{ next.title }}
           </span>
         </h2>
