@@ -125,7 +125,8 @@
     "selectAlbum": "Select all of this album",
     "keepOpen": "Please keep this page open until then.",
     "uploaded": "{n} photo added | {n} photos added",
-    "dropOnAlbum": "Drop the photos onto an album to add them there."
+    "dropOnAlbum": "Drop the photos onto an album to add them there.",
+    "hiddenAlbum": "Empty, so only you can see it"
   },
   "stats": {
     "photos": "Photos",

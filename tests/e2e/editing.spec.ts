@@ -34,6 +34,7 @@ test('an album goes from empty to published to deleted', async ({ admin, page: v
   await expect(page).toHaveURL(/\/albums\/ho-tay-\d+$/)
   await expect(page.getByText('Line two')).toBeVisible()
   const url = page.url()
+  await expect(page.getByText('Empty, so only you can see it')).toBeVisible()
 
   await visitor.goto('/albums')
   await expect(visitor.getByRole('link', { name: title })).toHaveCount(0)

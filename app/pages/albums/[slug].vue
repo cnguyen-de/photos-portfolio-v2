@@ -88,7 +88,7 @@ async function onSaved() {
         </CollectionHeader>
         <EmptyCollection
           v-if="!data.photos.length"
-          :text="$t('album.empty')"
+          :text="$t(tools ? 'admin.hiddenAlbum' : 'album.empty')"
           :add="tools ? editor.pickFiles : undefined"
         />
         <PhotoGrid v-else :photos="data.photos" editable />

@@ -125,7 +125,8 @@
     "selectAlbum": "Ganzes Album auswählen",
     "keepOpen": "Bitte lassen Sie die Seite so lange offen.",
     "uploaded": "{n} Foto wurde hinzugefügt | {n} Fotos wurden hinzugefügt",
-    "dropOnAlbum": "Legen Sie die Fotos auf einem Album ab, um sie dort hinzuzufügen."
+    "dropOnAlbum": "Legen Sie die Fotos auf einem Album ab, um sie dort hinzuzufügen.",
+    "hiddenAlbum": "Leer, daher nur für Sie sichtbar"
   },
   "stats": {
     "photos": "Fotos",

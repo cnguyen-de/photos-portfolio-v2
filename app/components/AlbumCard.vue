@@ -32,7 +32,11 @@ const cover = useTemplateRef('cover')
       </span>
     </h3>
     <p class="text-muted mt-1 text-base">
-      {{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}
+      <template v-if="album.photoCount">
+        {{ album.photoCount }} {{ $t('album.photo', album.photoCount) }}
+      </template>
+      <!-- visitors never get to see this card -->
+      <template v-else>{{ $t('admin.hiddenAlbum') }}</template>
     </p>
   </NuxtLink>
 </template>
