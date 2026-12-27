@@ -92,6 +92,30 @@ test.describe('on a touch screen', () => {
   })
 })
 
+test('an album is shared with its own link', async ({ page, album }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`${album.path}?from=somewhere`)
+  await page.getByRole('button', { name: 'Share album' }).click()
+  await expect(page.getByText('Link copied')).toBeVisible()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  expect(link).toBe(new URL(album.path, page.url()).href)
+
+  // phones and tablets open their own share sheet
+  await page.addInitScript(() => {
+    navigator.share = async (data) => void (document.title = `shared ${data?.url}`)
+    const matchMedia = window.matchMedia.bind(window)
+    window.matchMedia = (query) => matchMedia(query === '(pointer: coarse)' ? 'all' : query)
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Share album' }).click()
+  await expect(page).toHaveTitle(`shared ${link}`)
+  await page.goto('/gallery')
+  await expect(
+    page.getByRole('button', { name: /^Open photo|photos one by one/ }).first()
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Share album' })).toHaveCount(0)
+})
+
 test('a shared photo link opens the viewer', async ({ page, album }) => {
   await page.goto(`${album.path}?photo=${album.photoIds[2]}`)
   const viewer = page.getByRole('dialog')

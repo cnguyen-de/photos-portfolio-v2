@@ -65,7 +65,8 @@
     "photosKept": "Es bleibt überall sonst, wo es zu sehen ist. | Sie bleiben überall sonst, wo sie zu sehen sind.",
     "removeAndDelete": "Entfernen und löschen",
     "retryAll": "Alle erneut versuchen",
-    "dismissAll": "Alle schließen"
+    "dismissAll": "Alle schließen",
+    "share": "Album teilen"
   },
   "common": {
     "save": "Speichern",

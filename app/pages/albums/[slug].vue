@@ -38,6 +38,9 @@ const next = computed(() => {
   return list.find((album) => after.includes(album)) ?? list[0]
 })
 
+const share = useShare()
+const shareAlbum = () => share(`${window.location.origin}/albums/${data.value?.slug}`)
+
 const { isAdmin, tools } = useAdminTools()
 const { toast } = useToast()
 const editor = useCollectionEditor(data)
@@ -96,6 +99,12 @@ async function onSaved() {
           >
             <AppIcon name="edit" />
           </button>
+          <template #actions>
+            <button type="button" class="btn btn-secondary text-base" @click="shareAlbum">
+              <AppIcon name="share" />
+              {{ $t('album.share') }}
+            </button>
+          </template>
         </CollectionHeader>
         <EmptyCollection
           v-if="!data.photos.length && !sections.length"

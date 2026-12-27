@@ -19,6 +19,7 @@ const open = useOpenPhoto()
         <AppIcon name="play" />
         {{ $t('photo.start') }}
       </button>
+      <slot name="actions" />
     </div>
     <p
       v-if="text"
