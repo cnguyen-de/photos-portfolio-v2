@@ -71,7 +71,12 @@ onMounted(() =>
 </script>
 
 <template>
-  <BaseDialog :title="$t('album.addPhoto')" @close="emit('close')">
+  <BaseDialog
+    :title="$t('album.addPhoto')"
+    :locked="selected.length > 0"
+    :busy="adding"
+    @close="emit('close')"
+  >
     <p v-if="albums?.length === 0" class="text-muted">{{ $t('admin.nothingToChoose') }}</p>
     <div v-for="album of albums" :key="album.id" class="mb-2 rounded-lg bg-soft">
       <button
@@ -148,7 +153,7 @@ onMounted(() =>
       <span v-else class="mr-auto text-muted">{{
         $t('album.selected', { n: selected.length })
       }}</span>
-      <button type="button" class="btn btn-secondary" @click="emit('close')">
+      <button type="button" class="btn btn-secondary" :disabled="adding" @click="emit('close')">
         {{ $t('common.cancel') }}
       </button>
       <button
