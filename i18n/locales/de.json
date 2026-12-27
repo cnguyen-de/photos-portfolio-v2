@@ -72,7 +72,8 @@
   },
   "legal": {
     "privacy": "Datenschutz",
-    "terms": "Nutzungsbedingungen"
+    "terms": "Nutzungsbedingungen",
+    "imprint": "Impressum"
   },
   "admin": {
     "hide": "Werkzeuge ausblenden",
@@ -139,5 +140,14 @@
   "gallery": {
     "random": "Zufällige Fotos aus den Alben",
     "shuffle": "Andere Fotos zeigen"
+  },
+  "imprint": {
+    "intro": "Diese Seite zeigt Fotos von Bich Bui. Betrieben wird sie von:",
+    "company": "Unternehmen",
+    "address": "Anschrift",
+    "director": "Geschäftsführer",
+    "email": "E-Mail",
+    "register": "Handelsregister",
+    "vat": "USt-IdNr."
   }
 }

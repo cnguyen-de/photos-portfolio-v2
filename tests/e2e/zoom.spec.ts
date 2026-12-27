@@ -15,7 +15,7 @@ for (const [name, viewport] of Object.entries(zoomed)) {
     await page.setViewportSize(viewport)
     for (const lang of ['de', 'vi', 'en']) {
       await admin.addCookies([{ name: 'language', value: lang, url: 'http://localhost' }])
-      for (const path of ['/', '/albums', album.path, '/about', '/login', '/gallery']) {
+      for (const path of ['/', '/albums', album.path, '/about', '/login', '/gallery', '/imprint']) {
         await page.goto(path)
         await expectUsable(page, `${lang} ${path}`)
       }
@@ -68,6 +68,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       `${album.path}?photo=${album.photoIds[0]}`,
       '/about',
       '/login',
+      '/imprint',
       '/privacy-policy',
       '/gallery',
     ]) {

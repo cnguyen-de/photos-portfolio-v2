@@ -15,6 +15,7 @@ test('every page answers and keeps the console clean', async ({ page }) => {
     '/albums',
     '/about',
     '/login',
+    '/imprint',
     '/terms-of-service',
     '/privacy-policy',
   ]) {
