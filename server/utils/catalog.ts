@@ -19,6 +19,10 @@ const NO_VISITOR = ''
 /** One parameter for any number of ids, because D1 allows only 100 parameters in a statement. */
 const listed = (ids: string[]) => sql`(select value from json_each(${JSON.stringify(ids)}))`
 
+/** The place of each id in a wanted order, as a table to join. An id given twice counts once. */
+const wantedOrder = (ids: string[]) =>
+  sql`(select value as id, min(key) as place from json_each(${JSON.stringify(ids)}) group by value) as wanted`
+
 const photoColumns = (visitorId: string) => ({
   id: photos.id,
   name: photos.name,
@@ -229,10 +233,7 @@ const arrangePhotos = (db: Db, collectionId: string, photoIds: string[] = []) =>
           ) - 1 as position
         from collection_photos as member
         left join sections as section on section.id = member.section_id
-        left join (
-          select value as photo_id, min(key) as place
-          from json_each(${JSON.stringify(photoIds)}) group by value
-        ) as wanted on wanted.photo_id = member.photo_id
+        left join ${wantedOrder(photoIds)} on wanted.id = member.photo_id
         where member.collection_id = ${collectionId}
       ) as arranged`
     )
@@ -312,46 +313,33 @@ export async function deleteSection(db: Db, id: string) {
   return true
 }
 
-/** Puts the sections in this order. Sections the caller did not know about follow at the end. */
-export async function setSectionOrder(db: Db, collectionId: string, ids: string[]) {
-  await db.run(sql`
-    update sections set position = arranged.position
+/** Puts rows in the wanted order. Rows the caller did not know about follow at the end. */
+const reorder = (db: Db, table: typeof collections | typeof sections, ids: string[], among: SQL) =>
+  db.run(sql`
+    update ${table} set position = arranged.position
     from (
-      select section.id,
-        row_number() over (order by wanted.place is null, wanted.place, section.position) as position
-      from sections as section
-      left join (
-        select value as id, min(key) as place
-        from json_each(${JSON.stringify(ids)}) group by value
-      ) as wanted on wanted.id = section.id
-      where section.collection_id = ${collectionId}
+      select id, row_number() over (order by place is null, place, position) as position
+      from (select id, position from ${table} where ${among}) left join ${wantedOrder(ids)} using (id)
     ) as arranged
-    where sections.id = arranged.id`)
+    where ${table.id} = arranged.id`)
+
+export async function setSectionOrder(db: Db, collectionId: string, ids: string[]) {
+  await reorder(db, sections, ids, eq(sections.collectionId, collectionId))
 }
 
-/** Puts the albums in this order. Albums the caller did not know about follow at the end. */
 export async function setAlbumOrder(db: Db, ids: string[]) {
-  await db.run(sql`
-    update collections set position = arranged.position
-    from (
-      select album.id,
-        row_number() over (order by wanted.place is null, wanted.place, album.position) as position
-      from collections as album
-      left join (
-        select value as id, min(key) as place
-        from json_each(${JSON.stringify(ids)}) group by value
-      ) as wanted on wanted.id = album.id
-      where album.kind = 'album'
-    ) as arranged
-    where collections.id = arranged.id`)
+  await reorder(db, collections, ids, eq(collections.kind, 'album'))
 }
+
+/** Photos in some of these collections and in no other. */
+const onlyIn = (collectionIds: SQL) =>
+  and(
+    sql`${photos.id} in (select photo_id from collection_photos where collection_id in ${collectionIds})`,
+    sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id not in ${collectionIds})`
+  )
 
 const onlyInCollection = (collectionId: string, photoIds: string[]) =>
-  and(
-    inArray(photos.id, listed(photoIds)),
-    sql`exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id = ${collectionId})`,
-    sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id <> ${collectionId})`
-  )
+  and(inArray(photos.id, listed(photoIds)), onlyIn(sql`(${collectionId})`))
 
 /** How many photos `removePhotos` would delete for good. */
 export const countRemovalLoss = (db: Db, collectionId: string, photoIds: string[]) =>
@@ -375,12 +363,6 @@ export async function removePhotos(db: Db, collectionId: string, photoIds: strin
 
 const albumsIn = (ids: string[]) =>
   sql`(select id from collections where kind = 'album' and id in ${listed(ids)})`
-
-const onlyIn = (albums: SQL) =>
-  and(
-    sql`${photos.id} in (select photo_id from collection_photos where collection_id in ${albums})`,
-    sql`not exists (select 1 from collection_photos where photo_id = ${photos.id} and collection_id not in ${albums})`
-  )
 
 /** How many photos `deleteAlbums` would delete for good. */
 export const countLostPhotos = (db: Db, ids: string[]) => db.$count(photos, onlyIn(albumsIn(ids)))

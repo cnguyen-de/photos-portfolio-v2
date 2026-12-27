@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')!
+  const id = routeId(event)
   const [info, file] = await Promise.all([
     getPhotoInfo(useDb(event), id),
     useBindings(event).PHOTOS.get(photoKey(id, 'original')),

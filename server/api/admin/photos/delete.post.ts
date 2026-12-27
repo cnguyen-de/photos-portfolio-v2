@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const { ids } = await readValidatedBody(event, idsBody.parse)
+  const ids = await readIds(event)
   await removePhotoFiles(useBindings(event), await deletePhotos(useDb(event), ids))
   return { ok: true }
 })

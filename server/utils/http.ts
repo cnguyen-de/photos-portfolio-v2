@@ -1,5 +1,7 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import type { CollectionKind } from '../../shared/types/api'
+import { YEAR } from '../../shared/utils/time'
 
 const VISITOR_COOKIE = 'visitor'
 const uuid = z.uuid()
@@ -15,6 +17,11 @@ export const textBody = z.object({
 export const newTextBody = textBody.extend({
   description: textBody.shape.description.default(''),
 })
+
+export const readIds = async (event: H3Event) => (await readValidatedBody(event, idsBody.parse)).ids
+
+/** The `[id]` in the address of a route. */
+export const routeId = (event: H3Event) => getRouterParam(event, 'id')!
 
 export const notFound = () => createError({ statusCode: 404, statusMessage: 'Not found' })
 
@@ -32,20 +39,19 @@ export function ensureVisitor(event: H3Event) {
     sameSite: 'lax',
     secure: getRequestProtocol(event) === 'https',
     path: '/',
-    maxAge: 60 * 60 * 24 * 365,
+    maxAge: YEAR,
   })
   return id
 }
 
-export async function requireCollection(event: H3Event) {
-  const id = getRouterParam(event, 'id')!
-  if (!(await findKind(useDb(event), id))) throw notFound()
+async function requireKind(event: H3Event, allowed?: CollectionKind) {
+  const id = routeId(event)
+  const kind = await findKind(useDb(event), id)
+  if (!kind || (allowed && kind !== allowed)) throw notFound()
   return id
 }
 
+export const requireCollection = (event: H3Event) => requireKind(event)
+
 /** New photos always start in an album. The homepage and gallery choose from those. */
-export async function requireAlbum(event: H3Event) {
-  const id = getRouterParam(event, 'id')!
-  if ((await findKind(useDb(event), id)) !== 'album') throw notFound()
-  return id
-}
+export const requireAlbum = (event: H3Event) => requireKind(event, 'album')
