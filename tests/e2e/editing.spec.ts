@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { expect, expectUsable, image, test } from './helpers'
 
 const dock = (page: Page) => page.getByRole('toolbar', { name: 'Editing tools' })
@@ -6,6 +6,15 @@ async function names(page: Page) {
   const tiles = page.getByRole('button', { name: /^Select / })
   await tiles.first().waitFor()
   return tiles.evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.slice(7)))
+}
+
+/**
+ * The list of albums without those of other tests. A page saves the order of all albums it knows, so
+ * two tests that move albums at the same time would undo each other's moves.
+ */
+async function ownAlbums(route: Route, ids: string[]) {
+  const albums = (await (await route.fetch()).json()) as { id: string }[]
+  return albums.filter((album) => ids.includes(album.id))
 }
 
 async function dockMenu(page: Page, action: string) {
@@ -342,19 +351,23 @@ test('an upload does not undo a move in the overview', async ({ admin, album }) 
   const other = `Second ${album.id}`
   const response = await admin.request.post('/api/admin/collections', { data: { title: other } })
   const { id } = (await response.json()) as { id: string }
-  await admin.request.post('/api/admin/collections/order', { data: { ids: [album.id, id] } })
+  const ids = [album.id, id]
+  await admin.request.post('/api/admin/collections/order', { data: { ids } })
+  let hold = false
+  let held = false
+  await page.route('**/api/albums', async (route) => {
+    const json = await ownAlbums(route, ids)
+    if (hold && !held) {
+      held = true
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+    await route.fulfill({ json })
+  })
   await page.reload()
   await expect.poll(order).toEqual([album.title, other])
 
   // the list that follows the upload is asked for before the move and arrives after it
-  let held = false
-  await page.route('**/api/albums', async (route) => {
-    if (held) return route.continue()
-    held = true
-    const old = await route.fetch()
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    await route.fulfill({ response: old })
-  })
+  hold = true
   const bytes = [...(await image('#273c75'))]
   const files = await page.evaluateHandle((content) => {
     const transfer = new DataTransfer()
@@ -503,13 +516,13 @@ test('albums are reordered by dragging and from their menu', async ({ admin }) =
     ids.push(((await response.json()) as { id: string }).id)
   }
   const [one, two, three] = titles as [string, string, string]
-  // next to each other, or an album of another test could stand between them
-  await admin.request.post('/api/admin/collections/order', { data: { ids } })
+  await page.route('**/api/albums', async (route) =>
+    route.fulfill({ json: await ownAlbums(route, ids) })
+  )
   await page.goto('/albums')
   const tile = (title: string) =>
     page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title }) })
-  // other tests add and delete albums at the same time
-  const order = async () => (await names(page)).filter((name) => titles.includes(name))
+  const order = () => names(page)
   await expect.poll(order).toEqual([one, two, three])
 
   let saved = page.waitForResponse('**/collections/order')
