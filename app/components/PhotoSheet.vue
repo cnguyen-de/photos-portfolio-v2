@@ -25,28 +25,45 @@ const actions = computed<Action[]>(() => {
   const ids = [props.photoId]
   const at = index.value
   const list: Action[] = []
-  if (at > 0) {
-    const isAlbum = editor.collection.value?.kind === 'album'
-    list.push(
-      {
-        label: t(isAlbum ? 'admin.useCover' : 'admin.showFirst'),
-        icon: 'star',
-        run: () => editor.toFront(ids),
-      },
-      {
-        label: t('admin.earlier'),
-        icon: 'left',
-        run: () => editor.moveTo(props.photoId, at - 1),
-      }
-    )
-  }
-  if (at < editor.ids.value.length - 1) {
+  const chosen = editor.selected.value
+  if (chosen.length && !chosen.includes(props.photoId)) {
     list.push({
-      label: t('admin.later'),
-      icon: 'right',
-      run: () => editor.moveTo(props.photoId, at + 1),
+      label: t('admin.placeBefore', chosen.length),
+      icon: 'left',
+      run: () => editor.moveNextTo(chosen, props.photoId),
     })
   }
+  const isAlbum = editor.collection.value?.kind === 'album'
+  const isFirst = at <= 0
+  const isLast = at >= editor.ids.value.length - 1
+  list.push(
+    {
+      label: t('admin.earlier'),
+      icon: 'left',
+      stay: true,
+      disabled: isFirst,
+      run: () => editor.moveTo(props.photoId, at - 1),
+    },
+    {
+      label: t('admin.later'),
+      icon: 'right',
+      stay: true,
+      disabled: isLast,
+      run: () => editor.moveTo(props.photoId, at + 1),
+    },
+    {
+      label: t(isAlbum ? 'admin.useCover' : 'admin.showFirst'),
+      icon: 'star',
+      disabled: isFirst,
+      run: () => editor.toFront(ids),
+    },
+    {
+      label: t('admin.last'),
+      icon: 'last',
+      disabled: isLast,
+      run: () => editor.moveTo(props.photoId, editor.ids.value.length - 1),
+    }
+  )
   return [
     ...list,
     {
@@ -86,6 +103,9 @@ onMounted(async () => {
       <img :src="mediaUrl(photo.id, 'sm')" alt="" class="h-24 w-24 rounded-xl object-cover" />
       <div class="text-muted min-h-24 min-w-0">
         <p class="text-ink font-semibold">♥ {{ photo.likes }} · {{ addedAt }}</p>
+        <p role="status">
+          {{ $t('admin.position', { n: index + 1, total: editor.ids.value.length }) }}
+        </p>
         <p v-if="places" class="break-words">{{ $t('admin.usedIn', { places }) }}</p>
       </div>
     </div>

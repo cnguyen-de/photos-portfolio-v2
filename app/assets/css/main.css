@@ -84,6 +84,17 @@ html {
   .link {
     @apply inline-flex min-h-10 items-center gap-1.5 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2;
   }
+  /* where a dragged tile will land */
+  .drop-before::before,
+  .drop-behind::before {
+    @apply bg-bloom absolute -inset-y-1 z-20 w-1.5 rounded-full content-[''];
+  }
+  .drop-before::before {
+    left: -0.6rem;
+  }
+  .drop-behind::before {
+    right: -0.6rem;
+  }
   .field {
     @apply border-line w-full bg-paper rounded-md border px-3 py-2;
   }

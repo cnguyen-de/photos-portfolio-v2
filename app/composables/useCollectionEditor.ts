@@ -68,6 +68,11 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     return setOrder(moveItem(ids.value, photoId, index))
   }
 
+  /** Moves photos next to another one, all of them if several are selected. */
+  function moveNextTo(photoIds: string[], onto: string, behind = false) {
+    return setOrder(moveItems(ids.value, photoIds, onto, behind))
+  }
+
   async function toFront(photoIds: string[]) {
     if (!(await setOrder([...new Set([...photoIds, ...ids.value])]))) return
     selected.value = []
@@ -99,6 +104,7 @@ function createEditor(collection: Ref<CollectionDto | undefined>) {
     reload,
     toggle,
     moveTo,
+    moveNextTo,
     toFront,
     pickFiles,
     addFiles: (files: File[]) => add(id.value, files),

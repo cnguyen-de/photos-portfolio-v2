@@ -22,8 +22,15 @@ function onPhoto(photo: PhotoDto, event: MouseEvent) {
 
 const ratio = (photo: PhotoDto) => Number((photo.width / photo.height).toFixed(4))
 
-const { tile, tileClass } = useDragOrder((id, onto) =>
-  editor.value?.moveTo(id, editor.value.ids.value.indexOf(onto))
+/** Dragging one of the selected photos takes the others along. */
+const together = (id: string) => {
+  const chosen = editor.value?.selected.value ?? []
+  return chosen.includes(id) ? chosen : [id]
+}
+
+const { tile, tileClass, dragged } = useDragOrder(
+  computed(() => props.photos.map((photo) => photo.id)),
+  (id, onto, behind) => editor.value?.moveNextTo(together(id), onto, behind)
 )
 
 // the cover of the album card that led here grows into this photo
@@ -47,6 +54,7 @@ onMounted(() => {
       :class="[
         { 'outline-bloom z-10 outline-4': editor?.selected.value.includes(photo.id) },
         tileClass(photo.id),
+        { 'opacity-40': dragged && together(dragged).includes(photo.id) },
       ]"
       v-bind="editor ? tile(photo.id) : {}"
     >

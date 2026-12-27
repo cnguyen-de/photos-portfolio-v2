@@ -99,7 +99,15 @@ test('photos are reordered by dragging and from their menu', async ({ admin, alb
   done = saved()
   await photoAction(page, c!, 'Move later')
   await done
+  const menu = page.getByRole('dialog', { name: c! })
+  await expect(menu.getByText('Place 2 of 3')).toBeVisible()
+  await menu.getByRole('button', { name: 'Move later' }).click()
+  await expect(menu.getByText('Place 3 of 3')).toBeVisible()
+  await expect(menu.getByRole('button', { name: 'Move later' })).toBeDisabled()
+  await menu.getByRole('button', { name: 'Move earlier' }).click()
+  await page.keyboard.press('Escape')
   await expect.poll(() => names(page)).toEqual([a, c, b])
+  await page.waitForLoadState('networkidle')
   done = saved()
   await photoAction(page, b!, 'Use as cover')
   await done
@@ -109,7 +117,31 @@ test('photos are reordered by dragging and from their menu', async ({ admin, alb
   await page.route('**/order', (route) => route.fulfill({ status: 500 }))
   await photoAction(page, c!, 'Move earlier')
   await expect(page.getByText('Something went wrong').first()).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect.poll(() => names(page)).toEqual([b, a, c])
+})
+
+test('selected photos move together', async ({ admin, album }) => {
+  const page = await admin.newPage()
+  await page.goto(album.path)
+  const [a, b, c] = await names(page)
+  const photo = (name: string) =>
+    page.locator('figure').filter({ has: page.locator(`button[aria-label="Select ${name}"]`) })
+  const check = (name: string) => photo(name).locator('button[aria-pressed]').last()
+  await check(a!).click()
+  await check(b!).click()
+  let saved = page.waitForResponse('**/order')
+  await photo(a!).dragTo(photo(c!))
+  await saved
+  await page.keyboard.press('Escape')
+  await expect.poll(() => names(page)).toEqual([c, a, b])
+
+  await check(b!).click()
+  saved = page.waitForResponse('**/order')
+  await photoAction(page, c!, 'Put 1 selected photo in front of this one')
+  await saved
+  await page.reload()
+  expect(await names(page)).toEqual([b, c, a])
 })
 
 test('photos and albums are selected with taps, shift and Escape', async ({ admin, album }) => {
@@ -266,6 +298,8 @@ test('albums are reordered by dragging and from their menu', async ({ admin }) =
     ids.push(((await response.json()) as { id: string }).id)
   }
   const [one, two, three] = titles as [string, string, string]
+  // next to each other, or an album of another test could stand between them
+  await admin.request.post('/api/admin/collections/order', { data: { ids } })
   await page.goto('/albums')
   const tile = (title: string) =>
     page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title }) })
@@ -287,6 +321,7 @@ test('albums are reordered by dragging and from their menu', async ({ admin }) =
   saved = page.waitForResponse('**/collections/order')
   await photoAction(page, two, 'Move earlier')
   await saved
+  await expect(page.getByRole('dialog', { name: two }).getByRole('status')).toBeVisible()
   await page.reload()
   await expect.poll(order).toEqual([three, two, one])
   await admin.request.post('/api/admin/collections/delete', { data: { ids } })

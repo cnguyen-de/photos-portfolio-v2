@@ -114,7 +114,10 @@
     "dragAlbumsHint": "Drag albums to change their order.",
     "empty": "Add the first photos",
     "saved": "Saved",
-    "selectHint": "Click more photos to select them too. Hold Shift to select all in between."
+    "selectHint": "Click more photos to select them too. Hold Shift to select all in between.",
+    "position": "Place {n} of {total}",
+    "last": "Move to the end",
+    "placeBefore": "Put {n} selected photo in front of this one | Put {n} selected photos in front of this one"
   },
   "stats": {
     "photos": "Photos",

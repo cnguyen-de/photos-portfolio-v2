@@ -5,7 +5,7 @@ defineProps<{ title: string; actions: Action[] }>()
 const emit = defineEmits<{ close: [] }>()
 
 function choose(action: Action) {
-  emit('close')
+  if (!action.stay) emit('close')
   action.run?.()
 }
 </script>
@@ -19,7 +19,8 @@ function choose(action: Action) {
           :is="action.href ? 'a' : 'button'"
           :type="action.href ? undefined : 'button'"
           :href="action.href"
-          class="hover:bg-soft flex min-h-11 w-full items-center gap-4 rounded-xl px-4 py-2 text-left text-base font-semibold"
+          :disabled="action.disabled || undefined"
+          class="enabled:hover:bg-soft [a]:hover:bg-soft flex min-h-11 w-full items-center gap-4 rounded-xl px-4 py-2 text-left text-base font-semibold disabled:opacity-40"
           :class="{ 'text-bloom': action.danger }"
           @click="choose(action)"
         >

@@ -114,7 +114,10 @@
     "dragAlbumsHint": "Ziehen Sie Alben, um die Reihenfolge zu ändern.",
     "empty": "Erste Fotos hinzufügen",
     "saved": "Gespeichert",
-    "selectHint": "Klicken Sie weitere Fotos an, um sie auch auszuwählen. Mit Umschalt wählen Sie alle dazwischen."
+    "selectHint": "Klicken Sie weitere Fotos an, um sie auch auszuwählen. Mit Umschalt wählen Sie alle dazwischen.",
+    "position": "Platz {n} von {total}",
+    "last": "Ans Ende",
+    "placeBefore": "{n} ausgewähltes Foto vor dieses setzen | {n} ausgewählte Fotos vor dieses setzen"
   },
   "stats": {
     "photos": "Fotos",

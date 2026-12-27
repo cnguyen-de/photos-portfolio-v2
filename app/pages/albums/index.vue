@@ -23,7 +23,10 @@ const moveTo = useAlbumOrder(data, refresh)
 const place = (id: string) => data.value?.findIndex((album) => album.id === id) ?? -1
 // with only some albums on screen, "earlier" and "later" would have no clear meaning
 const sortable = computed(() => tools.value && !search.value && albums.value.length > 1)
-const { tile, tileClass } = useDragOrder((id, onto) => moveTo(id, place(onto)))
+const { tile, tileClass } = useDragOrder(
+  computed(() => albums.value.map((album) => album.id)),
+  (id, onto) => moveTo(id, place(onto))
+)
 
 const { selected, toggle } = useSelection(computed(() => albums.value.map((album) => album.id)))
 const menu = ref<AlbumSummaryDto | null>(null)
@@ -72,14 +75,30 @@ const menuActions = computed<Action[]>(() => {
   if (!album) return []
   const at = place(album.id)
   const moves: Action[] = []
-  if (sortable.value && at > 0) {
+  if (sortable.value) {
+    const isLast = at === (data.value?.length ?? 0) - 1
     moves.push(
-      { label: t('admin.showFirst'), icon: 'star', run: () => moveTo(album.id, 0) },
-      { label: t('admin.earlier'), icon: 'left', run: () => moveTo(album.id, at - 1) }
+      {
+        label: t('admin.earlier'),
+        icon: 'left',
+        stay: true,
+        disabled: at === 0,
+        run: () => moveTo(album.id, at - 1),
+      },
+      {
+        label: t('admin.later'),
+        icon: 'right',
+        stay: true,
+        disabled: isLast,
+        run: () => moveTo(album.id, at + 1),
+      },
+      {
+        label: t('admin.showFirst'),
+        icon: 'star',
+        disabled: at === 0,
+        run: () => moveTo(album.id, 0),
+      }
     )
-  }
-  if (sortable.value && at < (data.value?.length ?? 0) - 1) {
-    moves.push({ label: t('admin.later'), icon: 'right', run: () => moveTo(album.id, at + 1) })
   }
   return [
     ...moves,
@@ -175,7 +194,11 @@ const menuActions = computed<Action[]>(() => {
 
     <template v-if="isAdmin">
       <LazyAdminDock :actions="actions" :selected="selected.length" @clear="selected = []" />
-      <ActionSheet v-if="menu" :title="menu.title" :actions="menuActions" @close="menu = null" />
+      <ActionSheet v-if="menu" :title="menu.title" :actions="menuActions" @close="menu = null">
+        <p v-if="sortable" class="text-muted mb-3" role="status">
+          {{ $t('admin.position', { n: place(menu.id) + 1, total: data?.length }) }}
+        </p>
+      </ActionSheet>
       <DeleteAlbumsDialog
         v-if="deleting"
         :ids="deleting"

@@ -114,7 +114,10 @@
     "dragAlbumsHint": "Kéo tập ảnh để đổi thứ tự.",
     "empty": "Thêm những ảnh đầu tiên",
     "saved": "Đã lưu",
-    "selectHint": "Bấm vào ảnh khác để chọn thêm. Giữ Shift để chọn cả dãy."
+    "selectHint": "Bấm vào ảnh khác để chọn thêm. Giữ Shift để chọn cả dãy.",
+    "position": "Vị trí {n} / {total}",
+    "last": "Chuyển xuống cuối",
+    "placeBefore": "Đặt {n} ảnh đã chọn trước ảnh này | Đặt {n} ảnh đã chọn trước ảnh này"
   },
   "stats": {
     "photos": "Ảnh",
