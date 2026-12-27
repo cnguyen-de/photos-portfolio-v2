@@ -72,7 +72,7 @@ onMounted(() =>
 
 <template>
   <BaseDialog :title="$t('album.addPhoto')" @close="emit('close')">
-    <p v-if="albums?.length === 0" class="text-muted">{{ $t('album.none') }}</p>
+    <p v-if="albums?.length === 0" class="text-muted">{{ $t('admin.nothingToChoose') }}</p>
     <div v-for="album of albums" :key="album.id" class="mb-2 rounded-lg bg-soft">
       <button
         type="button"

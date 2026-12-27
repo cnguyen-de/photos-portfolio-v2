@@ -128,7 +128,8 @@
     "uploaded": "{n} Foto wurde hinzugefügt | {n} Fotos wurden hinzugefügt",
     "dropOnAlbum": "Legen Sie die Fotos auf einem Album ab, um sie dort hinzuzufügen.",
     "hiddenAlbum": "Leer, daher nur für Sie sichtbar",
-    "slideshow": "Diashow der Startseite"
+    "slideshow": "Diashow der Startseite",
+    "nothingToChoose": "Noch kein anderes Album enthält Fotos."
   },
   "stats": {
     "photos": "Fotos",

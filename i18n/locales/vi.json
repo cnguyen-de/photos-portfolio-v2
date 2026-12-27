@@ -128,7 +128,8 @@
     "uploaded": "Đã thêm {n} ảnh | Đã thêm {n} ảnh",
     "dropOnAlbum": "Thả ảnh vào một album để thêm vào đó.",
     "hiddenAlbum": "Chưa có ảnh nên chỉ bạn nhìn thấy",
-    "slideshow": "Trình chiếu trang chủ"
+    "slideshow": "Trình chiếu trang chủ",
+    "nothingToChoose": "Chưa có album nào khác có ảnh."
   },
   "stats": {
     "photos": "Ảnh",
