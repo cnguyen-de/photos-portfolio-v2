@@ -321,7 +321,7 @@ test('album photos can be put on the homepage and in the gallery', async ({ admi
     await dialog.getByRole('button', { name: album.title }).click()
     await dialog.getByRole('button', { name: 'Select 27ae60.jpg' }).click()
     await dialog.getByRole('button', { name: 'Select 2980b9.jpg' }).click()
-    await dialog.getByRole('button', { name: 'Add' }).click()
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Select 27ae60.jpg' })).toBeVisible()
     await dock(page).getByRole('button', { name: 'Choose from albums' }).click()
     await dialog.getByRole('button', { name: album.title }).click()
