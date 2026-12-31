@@ -2,8 +2,9 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "photos-portfolio",
   "compatibility_date": "2026-12-01",
-  // Keeps the address at workers.dev next to the domains, which are in the deploy script.
-  "workers_dev": true,
+  // Only the domains, which are in the deploy script. At workers.dev the shared cache does not work.
+  "workers_dev": false,
+  "preview_urls": false,
   // The app is a folder of files. Code only runs for these paths and for those without a file, which
   // get the page of the app, or "not found" if it is a file of the app that is missing.
   "assets": {

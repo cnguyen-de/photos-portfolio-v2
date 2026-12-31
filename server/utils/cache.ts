@@ -58,7 +58,7 @@ export async function remember<T>(
   }
 }
 
-/** The cache of the Cloudflare location that answers. On workers.dev it keeps nothing. */
+/** The cache of the Cloudflare location that answers. */
 function locationCache(event: H3Event): Store {
   const cache = (caches as unknown as { default: Cache }).default
   const { buildId } = useRuntimeConfig(event).app as { buildId?: string }
