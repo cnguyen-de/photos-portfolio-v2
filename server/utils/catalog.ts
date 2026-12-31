@@ -14,8 +14,6 @@ import { slugify } from '../../shared/utils/slug.ts'
 import { adminReads, collectionPhotos, collections, likes, photos, sections } from '../db/schema.ts'
 import type { Db } from './db.ts'
 
-const NO_VISITOR = ''
-
 /** One parameter for any number of ids, because D1 allows only 100 parameters in a statement. */
 const listed = (ids: string[]) => sql`(select value from json_each(${JSON.stringify(ids)}))`
 
@@ -23,22 +21,20 @@ const listed = (ids: string[]) => sql`(select value from json_each(${JSON.string
 const wantedOrder = (ids: string[]) =>
   sql`(select value as id, min(key) as place from json_each(${JSON.stringify(ids)}) group by value) as wanted`
 
-const photoColumns = (visitorId: string) => ({
+const photoColumns = {
   id: photos.id,
   name: photos.name,
   width: photos.width,
   height: photos.height,
   description: photos.description,
   likes: sql<number>`(select count(*) from ${likes} where ${likes.photoId} = ${photos.id})`,
-  liked:
-    sql<boolean>`exists (select 1 from ${likes} where ${likes.photoId} = ${photos.id} and ${likes.visitorId} = ${visitorId})`.mapWith(
-      Boolean
-    ),
+  /** The same for everyone. `withOwnLikes` adds what a visitor likes. */
+  liked: sql<boolean>`false`.mapWith(Boolean),
   albums: sql<PhotoDto['albums']>`(
     select json_group_array(json_object('slug', coalesce(slug, id), 'title', title) order by collections.position)
     from collections join collection_photos on collection_id = id
     where photo_id = photos.id and kind = 'album')`.mapWith((json: string) => JSON.parse(json)),
-})
+}
 
 export async function findKind(db: Db, id: string) {
   const found = await db
@@ -51,12 +47,16 @@ export async function findKind(db: Db, id: string) {
 
 const slugColumn = sql<string>`coalesce(${collections.slug}, ${collections.id})`
 
+/** Leaves out what only an admin may see: albums and sections without photos. */
+export function asVisitorSees(collection: CollectionDto): CollectionDto | null {
+  const { kind, photos: items, sections: parts } = collection
+  if (kind === 'album' && !items.length) return null
+  const used = new Set(items.map((photo) => photo.sectionId))
+  return { ...collection, sections: parts.filter((section) => used.has(section.id)) }
+}
+
 /** Finds a collection by its id or by its slug. */
-export async function getCollection(
-  db: Db,
-  idOrSlug: string,
-  visitorId = NO_VISITOR
-): Promise<CollectionDto | null> {
+export async function getCollection(db: Db, idOrSlug: string): Promise<CollectionDto | null> {
   const id = sql`(select id from collections where id = ${idOrSlug} or slug = ${idOrSlug} order by id = ${idOrSlug} desc limit 1)`
   const [[collection], parts, items] = await db.batch([
     db.select().from(collections).where(eq(collections.id, id)),
@@ -66,7 +66,7 @@ export async function getCollection(
       .where(eq(sections.collectionId, id))
       .orderBy(asc(sections.position)),
     db
-      .select({ ...photoColumns(visitorId), sectionId: collectionPhotos.sectionId })
+      .select({ ...photoColumns, sectionId: collectionPhotos.sectionId })
       .from(collectionPhotos)
       .innerJoin(photos, eq(photos.id, collectionPhotos.photoId))
       .leftJoin(sections, eq(sections.id, collectionPhotos.sectionId))
@@ -415,36 +415,51 @@ export async function deletePhotos(db: Db, ids: string[]) {
 const mostLiked = desc(sql`(select count(*) from ${likes} where ${likes.photoId} = ${photos.id})`)
 const hasLikes = sql`exists (select 1 from ${likes} where ${likes.photoId} = ${photos.id})`
 
-export async function listFavourites(
-  db: Db,
-  visitorId = NO_VISITOR,
-  limit = 6
-): Promise<PhotoDto[]> {
+export async function listFavourites(db: Db, limit = 6): Promise<PhotoDto[]> {
   return db
-    .select(photoColumns(visitorId))
+    .select(photoColumns)
     .from(photos)
     .where(hasLikes)
     .orderBy(mostLiked, desc(photos.createdAt))
     .limit(limit)
 }
 
-/**
- * Photos from the albums that are not in the gallery, different ones each time. `include` is one that
- * must be there, because a link points to it.
- */
-export async function listRandom(
-  db: Db,
-  visitorId = NO_VISITOR,
-  { include = '', limit = 12 } = {}
-): Promise<PhotoDto[]> {
+/** Photos from the albums that are not in the gallery. */
+export async function listOutsideGallery(db: Db): Promise<PhotoDto[]> {
   const inKind = (kind: CollectionKind) =>
     sql`${photos.id} in (select photo_id from collection_photos join collections on id = collection_id where kind = ${kind})`
   return db
-    .select(photoColumns(visitorId))
+    .select(photoColumns)
     .from(photos)
     .where(and(inKind('album'), not(inKind('gallery'))))
-    .orderBy(desc(sql`${photos.id} = ${include}`), sql`random()`)
-    .limit(limit)
+}
+
+/** Different ones each time. `include` is one that must be there, because a link points to it. */
+export function pickRandom(from: PhotoDto[], { include = '', limit = 12 } = {}) {
+  return from
+    .map((photo) => ({ photo, place: photo.id === include ? -1 : Math.random() }))
+    .toSorted((a, b) => a.place - b.place)
+    .slice(0, limit)
+    .map(({ photo }) => photo)
+}
+
+/** Marks what this visitor likes. Their counts are the latest, or an own like could be missing. */
+export async function withOwnLikes<T extends PhotoDto>(db: Db, list: T[], visitorId: string) {
+  const ids = list.map((photo) => photo.id)
+  const rows = await db
+    .select({
+      id: likes.photoId,
+      likes: count(),
+      liked: sql<boolean>`max(${likes.visitorId} = ${visitorId})`.mapWith(Boolean),
+    })
+    .from(likes)
+    .where(inArray(likes.photoId, listed(ids)))
+    .groupBy(likes.photoId)
+  const found = new Map(rows.map((row) => [row.id, row]))
+  return list.map((photo): T => {
+    const { likes: total = 0, liked = false } = found.get(photo.id) ?? {}
+    return { ...photo, likes: total, liked }
+  })
 }
 
 export async function getPhotoInfo(db: Db, id: string): Promise<PhotoInfoDto | null> {
@@ -468,7 +483,7 @@ export async function getStats(db: Db, now = Date.now()): Promise<StatsDto> {
         (select count(*) from collections where kind = 'album') as albums,
         (select count(*) from likes) as likes,
         (select count(*) from likes where created_at > ${weekAgo}) as likesThisWeek`),
-    listFavourites(db, NO_VISITOR, 5),
+    listFavourites(db, 5),
   ])
   return { ...totals, top }
 }
@@ -485,7 +500,7 @@ export async function getLikeNews(db: Db, email: string, limit = 30): Promise<Li
     order by kind = 'album' desc, kind = 'gallery' desc, collections.position limit 1)`
   const [rows, [unread]] = await db.batch([
     db
-      .select({ photo: photoColumns(NO_VISITOR), lastLikedAt, newLikes, place })
+      .select({ photo: photoColumns, lastLikedAt, newLikes, place })
       .from(photos)
       .where(hasLikes)
       .orderBy(desc(lastLikedAt))

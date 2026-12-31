@@ -1,4 +1,4 @@
-import { expect, login, test } from './helpers'
+import { createAlbum, deleteAlbums, expect, login, test } from './helpers'
 
 test('visitors get no editing tools and cannot use the admin API', async ({ page, request }) => {
   await page.goto('/photos-manager/albums')
@@ -55,4 +55,25 @@ test('an admin logs in with Google and logs out', async ({ page, context }) => {
   await expect(page.getByText("You're not logged in")).toBeVisible()
   await page.goto('/albums')
   await expect(page.getByRole('toolbar')).toHaveCount(0)
+})
+
+test('only an admin gets albums and sections without photos', async ({ admin, album, request }) => {
+  const empty = await createAlbum(admin.request, `Draft ${album.id}`)
+  const sections = `/api/admin/collections/${album.id}/sections`
+  expect((await admin.request.post(sections, { data: { title: 'Later' } })).status()).toBe(201)
+
+  const seen = async (from: typeof request) => {
+    const albums: { id: string }[] = await (await from.get('/api/albums')).json()
+    const full = await (await from.get(`/api/collections/${album.id}`)).json()
+    return {
+      listed: albums.some(({ id }) => id === empty.id),
+      byId: (await from.get(`/api/collections/${empty.id}`)).status(),
+      bySlug: (await from.get(`/api/collections/${empty.slug}`)).status(),
+      sections: full.sections.length,
+    }
+  }
+  expect(await seen(request)).toEqual({ listed: false, byId: 404, bySlug: 404, sections: 0 })
+  expect(await seen(admin.request)).toEqual({ listed: true, byId: 200, bySlug: 200, sections: 1 })
+  expect((await request.get('/api/collections/homepage')).status()).toBe(200)
+  await deleteAlbums(admin.request, [empty.id])
 })

@@ -25,6 +25,13 @@ export const routeId = (event: H3Event) => getRouterParam(event, 'id')!
 
 export const notFound = () => createError({ statusCode: 404, statusMessage: 'Not found' })
 
+export async function isAdmin(event: H3Event) {
+  // reading the session of someone without one would give them a cookie
+  if (!getCookie(event, 'nuxt-auth-session')) return false
+  const { user } = await getUserSession(event)
+  return Boolean(user && isAdminEmail(user.email, useRuntimeConfig(event).adminEmails))
+}
+
 export function readVisitor(event: H3Event) {
   return uuid.safeParse(getCookie(event, VISITOR_COOKIE)).data
 }

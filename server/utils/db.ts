@@ -8,6 +8,7 @@ export interface Bindings {
   PHOTOS: R2Bucket
   IMAGES: ImagesBinding
   LIKE_LIMIT: RateLimit
+  PHOTO_LIKE_LIMIT: RateLimit
 }
 
 export type Db = ReturnType<typeof openDb>

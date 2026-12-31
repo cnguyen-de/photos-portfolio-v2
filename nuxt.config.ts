@@ -4,6 +4,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   // The app is a folder of files. The Worker only answers what wrangler.jsonc sends to it.
   ssr: false,
+  $development: { runtimeConfig: { cacheSeconds: 0 } },
   nitro: {
     preset: 'cloudflare_module',
     cloudflare: { deployConfig: true, nodeCompat: true },
@@ -37,9 +38,12 @@ export default defineNuxtConfig({
       ],
     },
   },
-  experimental: { viewTransition: true },
+  // Paths that are no page get the status 404, or bots that look for files such as `/.env` go on.
+  experimental: { viewTransition: true, early404: true },
   runtimeConfig: {
     adminEmails: '',
+    // Visitors get changes this late. It keeps bots from using up what the database may read in a day.
+    cacheSeconds: 60,
     oauth: {
       google: {
         authorizationURL: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -65,6 +69,8 @@ export default defineNuxtConfig({
         'x-content-type-options': 'nosniff',
         'referrer-policy': 'strict-origin-when-cross-origin',
         'x-frame-options': 'DENY',
+        'strict-transport-security': 'max-age=31536000',
+        'permissions-policy': 'camera=(), microphone=(), geolocation=()',
       },
     },
   },

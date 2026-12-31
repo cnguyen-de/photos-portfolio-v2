@@ -51,6 +51,40 @@ test('a missing app file is not found, and nobody keeps that answer', async ({ r
   }
 })
 
+test('paths that are no page of the app are not found', async ({ request, baseURL }) => {
+  const junk = ['/.env', '/.git/config', '/wp-login.php', '/config.json', '/nope', '/gallery/x']
+  const api = ['/api/nope', '/api//admin/stats', '//api/admin/stats', '/media/x', '/auth/x']
+  for (const path of [...junk, ...api, '/albums/a/b', '/.env?x=/albums']) {
+    expect((await request.get(`${baseURL}${path}`)).status(), path).toBe(404)
+  }
+  for (const path of ['/impressum', '/datenschutz', '/Albums', '/gallery/', '/about?x=1']) {
+    expect((await request.get(path)).status(), path).toBe(200)
+  }
+})
+
+test('no page runs a script that is not part of the app', async ({ browser }) => {
+  // the first is a file, the others come from the Worker
+  for (const path of ['/', '/gallery', '/albums/any-album', '/nope']) {
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    const response = await page.goto(path)
+    const headers = response!.headers()
+    expect(headers['strict-transport-security'], path).toContain('max-age=')
+    expect(headers['content-security-policy'], path).toMatch(/script-src 'self' [^;]*'sha256-/)
+    expect(headers['content-security-policy'], path).not.toContain('unsafe')
+    // the script in the head of the page still runs, one that was slipped in does not
+    await expect(page.locator('html'), path).toHaveAttribute('data-theme', /light|dark/)
+    const ran = await page.evaluate(() => {
+      const script = document.createElement('script')
+      script.textContent = 'window.slippedIn = true'
+      document.head.append(script)
+      return 'slippedIn' in window
+    })
+    expect(ran, path).toBe(false)
+    await context.close()
+  }
+})
+
 test('unknown pages and albums say so', async ({ page }) => {
   for (const path of ['/nope', '/albums/nope', '/albums/gallery']) {
     await page.goto(path)

@@ -66,12 +66,23 @@ interface Album {
   photoIds: string[]
 }
 
+/** Fails the test if a page loads something that the content security policy does not allow. */
+async function withPolicyCheck(context: BrowserContext, use: (context: BrowserContext) => unknown) {
+  const blocked: string[] = []
+  context.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) blocked.push(message.text())
+  })
+  await use(context)
+  expect(blocked).toEqual([])
+}
+
 /** `album` is a fresh album with three photos that belongs to one test. */
 export const test = base.extend<{ admin: BrowserContext; album: Album }>({
+  context: ({ context }, use) => withPolicyCheck(context, use),
   admin: async ({ browser }, use) => {
     const context = await browser.newContext()
     await login(context)
-    await use(context)
+    await withPolicyCheck(context, use)
     await context.close()
   },
   album: async ({ admin }, use, info) => {

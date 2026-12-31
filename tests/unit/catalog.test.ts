@@ -15,8 +15,9 @@ import {
   getStats,
   listAlbums,
   listFavourites,
-  listRandom,
+  listOutsideGallery,
   markLikesSeen,
+  pickRandom,
   removePhotos,
   setAlbumOrder,
   setLike,
@@ -25,6 +26,7 @@ import {
   updateAlbum,
   updatePhoto,
   updateSection,
+  withOwnLikes,
 } from '../../server/utils/catalog.ts'
 import type { Db } from '../../server/utils/db'
 import { testStore } from './helpers'
@@ -44,10 +46,12 @@ test('each visitor counts once and only sees their own like', async () => {
   await setLike(db, 'a', 'anna', true)
   expect(await setLike(db, 'a', 'anna', true)).toEqual({ likes: 1, liked: true })
   expect(await setLike(db, 'a', 'ben', true)).toEqual({ likes: 2, liked: true })
-  expect((await getCollection(db, 'gallery', 'anna'))?.photos[0]).toMatchObject({
-    likes: 2,
-    liked: true,
-  })
+  const { photos } = (await getCollection(db, 'gallery'))!
+  const [forAnna, forEve] = await Promise.all(
+    ['anna', 'eve'].map((visitor) => withOwnLikes(db, photos, visitor))
+  )
+  expect(forAnna![0]).toMatchObject({ likes: 2, liked: true })
+  expect(forEve![0]).toMatchObject({ likes: 2, liked: false })
   expect((await getCollection(db, 'gallery'))?.photos[0]).toMatchObject({ likes: 2, liked: false })
   expect(await setLike(db, 'a', 'anna', false)).toEqual({ likes: 1, liked: false })
   expect(await setLike(db, 'a', 'anna', false)).toEqual({ likes: 1, liked: false })
@@ -214,7 +218,12 @@ test('favourites and statistics follow the likes', async () => {
   await setLike(db, 'a', 'anna', true)
   await setLike(db, 'c', 'anna', true)
   await setLike(db, 'c', 'ben', true)
-  expect(await listFavourites(db, 'ben')).toMatchObject([
+  const favourites = await listFavourites(db)
+  expect(favourites).toMatchObject([
+    { id: 'c', likes: 2 },
+    { id: 'a', likes: 1 },
+  ])
+  expect(await withOwnLikes(db, favourites, 'ben')).toMatchObject([
     { id: 'c', likes: 2, liked: true },
     { id: 'a', likes: 1, liked: false },
   ])
@@ -350,14 +359,14 @@ test('random photos come from the albums, name them, and leave out the gallery',
   await seed(db, ['slide'], 'homepage')
   await addPhotos(db, 'gallery', ['shown'])
 
-  const all = await listRandom(db)
+  const all = await listOutsideGallery(db)
   expect(all.map((photo) => photo.id).toSorted()).toEqual(['a', 'b', 'c'])
   expect(all.find((photo) => photo.id === 'a')?.albums).toEqual([
     { slug: 'ho-tay', title: 'Hồ Tây' },
     { slug: 'sunset', title: 'Sunset' },
   ])
   for (const include of ['a', 'b', 'c']) {
-    expect((await listRandom(db, '', { include, limit: 1 }))[0]?.id).toBe(include)
+    expect(pickRandom(all, { include, limit: 1 })[0]?.id).toBe(include)
   }
   expect((await getCollection(db, 'gallery'))?.photos[0]?.albums).toHaveLength(1)
   expect((await getCollection(db, 'homepage'))?.photos[0]?.albums).toEqual([])

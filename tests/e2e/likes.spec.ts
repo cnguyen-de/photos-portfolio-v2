@@ -175,3 +175,15 @@ test('the gallery shows random photos and links their album', async ({ page, alb
   await page.getByRole('button', { name: 'Show other photos' }).click()
   expect((await other).status()).toBe(200)
 })
+
+test('made-up visitors cannot push up the likes of a photo', async ({ playwright, album }) => {
+  const url = `/api/photos/${album.photoIds[0]}/like`
+  const statuses: number[] = []
+  for (let i = 0; i < 6; i++) {
+    const { baseURL } = test.info().project.use
+    const stranger = await playwright.request.newContext({ baseURL })
+    statuses.push((await stranger.put(url)).status())
+    await stranger.dispose()
+  }
+  expect(statuses).toEqual([200, 200, 200, 200, 200, 429])
+})
